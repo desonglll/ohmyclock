@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP_NAME="ohmyclock"
+BUNDLE_DIR="$ROOT_DIR/build/${APP_NAME}.app"
+CONTENTS_DIR="$BUNDLE_DIR/Contents"
+MACOS_DIR="$CONTENTS_DIR/MacOS"
+RESOURCES_DIR="$CONTENTS_DIR/Resources"
+ICON_PATH="$ROOT_DIR/Assets/AppIcon.icns"
+
+if [[ ! -f "$ICON_PATH" && -f "$ROOT_DIR/scripts/generate_icon.swift" ]]; then
+  echo "Generating AppIcon.icns..."
+  swift "$ROOT_DIR/scripts/generate_icon.swift" "$ROOT_DIR/Assets"
+fi
+
+echo "Building ${APP_NAME} (release)..."
+cd "$ROOT_DIR"
+swift build -c release --product "$APP_NAME"
+
+BIN_PATH="$(swift build -c release --show-bin-path)/${APP_NAME}"
+if [[ ! -f "$BIN_PATH" ]]; then
+  echo "Error: compiled binary not found at $BIN_PATH" >&2
+  exit 1
+fi
+
+rm -rf "$BUNDLE_DIR"
+mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
+cp "$BIN_PATH" "$MACOS_DIR/${APP_NAME}"
+chmod +x "$MACOS_DIR/${APP_NAME}"
+
+if [[ -f "$ICON_PATH" ]]; then
+  cp "$ICON_PATH" "$RESOURCES_DIR/AppIcon.icns"
+fi
+
+cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh-Hans</string>
+    <key>CFBundleDisplayName</key>
+    <string>ohmyclock</string>
+    <key>CFBundleExecutable</key>
+    <string>ohmyclock</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.ohmyclock.app</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>ohmyclock</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSSupportsAutomaticTermination</key>
+    <false/>
+</dict>
+</plist>
+PLIST
+
+if command -v codesign >/dev/null 2>&1; then
+  codesign --force --deep --sign - "$BUNDLE_DIR" >/dev/null 2>&1 || true
+fi
+
+touch "$BUNDLE_DIR"
+echo "Successfully built: $BUNDLE_DIR"

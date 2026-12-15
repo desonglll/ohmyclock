@@ -1,0 +1,158 @@
+<div align="center">
+
+<img src="Assets/AppIcon-1024.png" width="128" height="128" alt="ohmyclock App Icon" />
+
+# ohmyclock
+
+**A hyper-focused, iPhone StandBy-inspired floating clock for macOS — with a decoupled native KeyCastr & live typing KPM/WPM HUD.**
+
+[![macOS](https://img.shields.io/badge/macOS-14.0%2B-000000?style=flat-square&logo=apple&logoColor=white)](https://www.apple.com/macos/)
+[![Swift](https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
+[![SwiftUI](https://img.shields.io/badge/UI-Native%20SwiftUI%20%2B%20AppKit-0A84FF?style=flat-square)](https://developer.apple.com/xcode/swiftui/)
+[![Dependencies](https://img.shields.io/badge/Dependencies-Zero-30D158?style=flat-square)](#architecture)
+[![License: MIT](https://img.shields.io/badge/License-MIT-FF9500?style=flat-square)](LICENSE)
+
+<br />
+
+<img src="Assets/preview-showcase.png" width="900" alt="ohmyclock Showcase" />
+
+</div>
+
+---
+
+## Why ohmyclock?
+
+Most desktop clocks are either cluttered widgets full of weather/news noise, or heavy Electron apps eating hundreds of megabytes of RAM.
+
+**ohmyclock** brings the calm, distraction-free craftsmanship of **iPhone StandBy Mode** to your Mac's corner — written in **100% native Swift 6 & SwiftUI** with **zero third-party dependencies** and a sub-1 MB binary footprint.
+
+- **Pure Focus First**: At rest, the clock shows only time (plus optional date & weekday). Zero title bar, zero persistent chrome, zero Dock clutter.
+- **Never Steals Focus**: Built on a borderless `.nonactivatingPanel` `NSPanel` — drag, click, or switch styles without pulling focus away from Xcode, your terminal, or your editor.
+- **Always There Across Spaces**: Floats gracefully above fullscreen apps and follows you across all macOS Desktop Spaces.
+- **Decoupled Native KeyCastr & Typing Telemetry**: Need on-screen shortcuts for screen recordings, livestreams, or live typing speed (**KPM / WPM**)? It lives in its **own independent floating capsule** — completely separate from the clock so your timepiece stays spotless.
+
+---
+
+## Key Features
+
+### StandBy Timepiece
+- **Dual Display Modes**: Instantly switch between a compact **Rectangular Digital** readout and a **True Circular Analog** dial (transparent exterior + native WindowServer shadow, no square edges).
+- **4 StandBy Palettes**:
+  - **StandBy Classic** — crisp OLED white with signature StandBy orange accents
+  - **Night Red** — low-glare crimson inspired by StandBy Night Mode
+  - **Warm Amber** — soft golden luminance for long evening sessions
+  - **Graphite** — understated low-contrast monochrome
+- **Continuous Resizing**: Smooth `65% – 185%` scale slider + instant presets (`80%`, `100%`, `125%`, `155%`), anchored cleanly to your docked corner while resizing.
+- **Configurable Display Precision**: Toggle between minute precision (`HH:MM` / minimal 2-hand dial) and second precision (`HH:MM:SS` / sweeping or 1 Hz ticking second hand), plus optional **Date**, **Weekday**, and **12h / 24h** format.
+
+### Effortless Corner Docking
+- **Direct 2×2 Hover Corner Picker**: Hover over the clock and click any of the four quadrants to jump directly to **Top-Left**, **Top-Right**, **Bottom-Left**, or **Bottom-Right** in one click — no cycling through corners.
+- **Magnetic Edge Snap**: Drag anywhere on the surface; releasing near any screen corner snaps smoothly into place while respecting your Menu Bar and Dock safe margins.
+- **Visual Preferences Window**: Native macOS Settings window with a spatial 4-corner desktop selector, live size slider, theme swatches, and opacity control.
+
+### Decoupled Native KeyCastr & Typing Speed (KPM / WPM)
+- **Completely Separate Floating Window**: Runs independently from the clock (defaults to Bottom-Left while the clock sits at Top-Right), freely draggable anywhere with its own corner docking.
+- **Native macOS Keystroke Visualization**:
+  - **Shortcuts Only** *(default)* — quietly surfaces modifier chords like `⇧⌘P` or `⌃⌥␣` and stays completely invisible during normal typing.
+  - **All Keys** — merges rapid typing into a single sleek obsidian capsule and collapses repeated keys into `×N`, fading out automatically after idle.
+- **Live Typing Speed Telemetry**: Rolling-window **KPM** (Keys Per Minute / typing RPM), **WPM**, daily peak, and daily keystroke counter.
+- **Privacy by Design**: Automatically pauses via macOS `IsSecureEventInputEnabled()` whenever you are inside a password or secure input field. Only timestamps are counted in memory — keystrokes are **never** logged or written to disk.
+
+---
+
+## Quick Start
+
+### Requirements
+- **macOS 14.0 (Sonoma)** or later
+- **Xcode 16+** / **Swift 6.0+** toolchain
+
+### Build & Launch `.app`
+
+```bash
+git clone https://github.com/desonglll/ohmyclock.git
+cd ohmyclock
+./scripts/build_app.sh
+open build/ohmyclock.app
+```
+
+You can also drag `build/ohmyclock.app` directly into `/Applications`, or open `Package.swift` in Xcode to inspect and run the project.
+
+### Enabling Global KeyCastr & Typing Speed (Optional)
+macOS requires **Accessibility** permission to monitor global keyboard events across other apps:
+1. Hover over the clock and click the settings icon (or open **Menu Bar → Preferences / 偏好设置**).
+2. Click **Grant Accessibility / 前往授权** and toggle **ohmyclock** on in *System Settings → Privacy & Security → Accessibility*.
+3. Global shortcut visualization and KPM/WPM tracking activate automatically — no restart required.
+
+---
+
+## Interactions & Controls
+
+| Action | Behavior |
+| :--- | :--- |
+| **Double-click clock** | Toggle between Rectangular Digital & Circular Analog |
+| **Hover over clock** | Reveal minimal hover pill (Style, Pin, direct 2×2 Corner Grid, Preferences) |
+| **Drag clock / HUD** | Reposition freely; magnetically snaps when released near any screen corner |
+| **Right-click clock or HUD** | Quick context menu for themes, precision, date/weekday, corners, KeyCastr & KPM |
+| **Menu Bar icon (`⌘,`)** | Show/hide clock, open Preferences, or quit (`⌘Q`) without Dock clutter |
+
+---
+
+## Architecture
+
+```text
+ohmyclock/
+├── Package.swift                               # SwiftPM manifest (macOS 14+, Swift 6)
+├── Assets/
+│   ├── AppIcon.icns                            # Multi-resolution macOS HIG app icon
+│   ├── AppIcon-1024.png                        # Master 1024×1024 icon artwork
+│   └── preview-showcase.png                    # README showcase banner
+├── scripts/
+│   ├── build_app.sh                            # Release build + native .app packager
+│   ├── generate_icon.swift                     # Procedural Apple HIG icon generator
+│   └── generate_showcase.swift                 # SwiftUI showcase banner renderer
+├── Sources/
+│   ├── ohmyclock/
+│   │   └── OhMyClockApp.swift                  # @main entry, AppDelegate & MenuBarExtra
+│   └── OhMyClockCore/
+│       ├── Input/
+│       │   ├── KeyMonitorService.swift         # Global/local NSEvent monitor + Secure Input guard
+│       │   ├── KeystrokeFormatter.swift        # Native Apple modifier glyph formatting
+│       │   └── TypingMetricsEngine.swift       # Rolling-window KPM / WPM telemetry engine
+│       ├── Models/
+│       │   ├── ClockSettings.swift             # @Observable persisted state (UserDefaults)
+│       │   ├── ClockStyle.swift                # Digital/Analog modes & continuous scale geometry
+│       │   ├── ClockTheme.swift                # StandBy color palettes
+│       │   ├── ScreenCorner.swift              # Corner framing & magnetic snap math
+│       │   └── TimeSnapshot.swift              # Deterministic time, date & analog hand math
+│       ├── Views/
+│       │   ├── AnalogClockView.swift           # Canvas-rendered circular StandBy timepiece
+│       │   ├── DigitalClockView.swift          # StandBy rounded heavy digital timepiece
+│       │   ├── ClockRootView.swift             # Shape masking, hover overlay & context menu
+│       │   ├── HoverControlOverlay.swift       # Micro hover bar with direct 2×2 corner picker
+│       │   ├── KeystrokeHUDView.swift          # Independent transparent-corner KeyCastr & KPM HUD
+│       │   ├── ClockSettingsView.swift         # Native macOS Preferences window
+│       │   └── MenuBarMenuView.swift           # Native MenuBarExtra controls
+│       └── Window/
+│           └── ClockWindowController.swift     # Dual independent NSPanel window coordinator
+└── Tests/
+    └── ohmyclockTests/
+        └── ClockTests.swift                    # Swift Testing unit suite
+```
+
+### Run Unit Tests
+
+```bash
+swift test
+```
+
+---
+
+## Contributing
+
+Contributions, design polish, and feature ideas are warmly welcome! Feel free to open an issue or submit a pull request.
+
+If **ohmyclock** helps you stay focused, consider giving it a **Star**!
+
+## License
+
+Released under the [MIT License](LICENSE).
