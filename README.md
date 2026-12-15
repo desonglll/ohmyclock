@@ -6,15 +6,16 @@
 
 **A hyper-focused, iPhone StandBy-inspired floating clock for macOS — with a decoupled native KeyCastr & live typing KPM/WPM HUD.**
 
+[![Release](https://img.shields.io/github/v/release/desonglll/ohmyclock?style=flat-square&color=FF9500)](https://github.com/desonglll/ohmyclock/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-14.0%2B-000000?style=flat-square&logo=apple&logoColor=white)](https://www.apple.com/macos/)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
 [![SwiftUI](https://img.shields.io/badge/UI-Native%20SwiftUI%20%2B%20AppKit-0A84FF?style=flat-square)](https://developer.apple.com/xcode/swiftui/)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-30D158?style=flat-square)](#architecture)
-[![License: MIT](https://img.shields.io/badge/License-MIT-FF9500?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-gray?style=flat-square)](LICENSE)
 
 <br />
 
-<img src="Assets/preview-showcase.png" width="900" alt="ohmyclock Showcase" />
+<img src="Assets/demo.gif" width="860" alt="ohmyclock Live Demo" />
 
 </div>
 
@@ -36,6 +37,13 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 ## Key Features
 
 ### StandBy Timepiece
+
+<div align="center">
+  <img src="Assets/preview-showcase.png" width="860" alt="ohmyclock Style Showcase" />
+</div>
+
+<br />
+
 - **Dual Display Modes**: Instantly switch between a compact **Rectangular Digital** readout and a **True Circular Analog** dial (transparent exterior + native WindowServer shadow, no square edges).
 - **4 StandBy Palettes**:
   - **StandBy Classic** — crisp OLED white with signature StandBy orange accents
@@ -62,11 +70,21 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 
 ## Quick Start
 
-### Requirements
+### Option 1: Download Prebuilt App (Recommended)
+
+Grab the latest `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
+1. Open `ohmyclock-v1.0.0-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.0.0-macos-arm64.zip`).
+2. Since the release is ad-hoc signed (no paid Apple Developer notarization yet), if macOS Gatekeeper prompts on first launch, run:
+   ```bash
+   xattr -cr /Applications/ohmyclock.app
+   open /Applications/ohmyclock.app
+   ```
+
+### Option 2: Build from Source
+
+#### Requirements
 - **macOS 14.0 (Sonoma)** or later
 - **Xcode 16+** / **Swift 6.0+** toolchain
-
-### Build & Launch `.app`
 
 ```bash
 git clone https://github.com/desonglll/ohmyclock.git
@@ -105,10 +123,13 @@ ohmyclock/
 ├── Assets/
 │   ├── AppIcon.icns                            # Multi-resolution macOS HIG app icon
 │   ├── AppIcon-1024.png                        # Master 1024×1024 icon artwork
-│   └── preview-showcase.png                    # README showcase banner
+│   ├── demo.gif                                # Animated README demo
+│   └── preview-showcase.png                    # Static style showcase banner
 ├── scripts/
 │   ├── build_app.sh                            # Release build + native .app packager
+│   ├── build_release.sh                        # Packages DMG, ZIP, and SHA-256 checksums
 │   ├── generate_icon.swift                     # Procedural Apple HIG icon generator
+│   ├── generate_demo_gif.swift                 # Animated demo GIF frame renderer
 │   └── generate_showcase.swift                 # SwiftUI showcase banner renderer
 ├── Sources/
 │   ├── ohmyclock/
