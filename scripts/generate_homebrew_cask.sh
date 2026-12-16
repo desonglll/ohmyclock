@@ -24,11 +24,16 @@ cask "ohmyclock" do
 
   url "https://github.com/desonglll/ohmyclock/releases/download/v#{version}/ohmyclock-v#{version}-macos-arm64.dmg"
   name "ohmyclock"
-  desc "Focused iPhone StandBy-inspired floating clock with native KeyCastr and typing analytics"
+  desc "StandBy-inspired floating clock with KeyCastr and typing analytics"
   homepage "https://github.com/desonglll/ohmyclock"
 
-  depends_on macos: ">= :sonoma"
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
   depends_on arch: :arm64
+  depends_on macos: :sonoma
 
   app "ohmyclock.app"
 

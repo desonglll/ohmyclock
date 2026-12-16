@@ -85,7 +85,19 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 
 ## Quick Start
 
-### Option 1: Download Prebuilt App (Recommended)
+### Option 1: Install via Homebrew (Recommended)
+
+```bash
+brew install --cask desonglll/tap/ohmyclock
+```
+
+To upgrade to the latest version anytime:
+
+```bash
+brew upgrade --cask ohmyclock
+```
+
+### Option 2: Download Prebuilt App
 
 Grab the latest `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
 1. Open `ohmyclock-v1.2.0-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.2.0-macos-arm64.zip`).
@@ -95,7 +107,7 @@ Grab the latest `.dmg` or `.zip` from **[GitHub Releases](https://github.com/des
    open /Applications/ohmyclock.app
    ```
 
-### Option 2: Build from Source
+### Option 3: Build from Source
 
 #### Requirements
 - **macOS 14.0 (Sonoma)** or later
