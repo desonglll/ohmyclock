@@ -75,8 +75,8 @@ if command -v codesign >/dev/null 2>&1; then
   if [[ "$SIGNING_IDENTITY" == "-" ]]; then
     codesign --force --deep --sign - "$BUNDLE_DIR" >/dev/null 2>&1 || true
   else
-    echo "Signing with identity: ${SIGNING_IDENTITY}"
-    codesign --force --deep --options runtime --sign "$SIGNING_IDENTITY" "$BUNDLE_DIR"
+    echo "Signing app with identity: ${SIGNING_IDENTITY}"
+    codesign --force --deep --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$BUNDLE_DIR"
   fi
 fi
 

@@ -32,6 +32,12 @@ hdiutil create \
 
 rm -rf "$STAGING_DIR"
 
+SIGNING_IDENTITY="${SIGNING_IDENTITY:--}"
+if [[ "$SIGNING_IDENTITY" != "-" ]] && command -v codesign >/dev/null 2>&1; then
+  echo "Signing DMG with identity: ${SIGNING_IDENTITY}"
+  codesign --force --timestamp --sign "$SIGNING_IDENTITY" "$RELEASE_DIR/$DMG_NAME"
+fi
+
 echo "Generating SHA256SUMS.txt..."
 (
   cd "$RELEASE_DIR"
