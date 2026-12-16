@@ -69,3 +69,35 @@ public struct HotKeyBinding: Codable, Equatable, Hashable, Sendable {
         return map[keyCode] ?? "K\(keyCode)"
     }
 }
+
+/// Pure, debounced matcher for `⌥ Option + Middle Mouse Button` (scroll-wheel click, buttonNumber == 2)
+/// used to toggle Fullscreen StandBy mode globally from anywhere on macOS.
+public struct OptionMiddleClickTrigger: Sendable {
+    public static let middleButtonNumber = 2
+
+    public let debounceInterval: TimeInterval
+    private var lastTriggerTimestamp: TimeInterval = -.greatestFiniteMagnitude
+
+    public init(debounceInterval: TimeInterval = 0.25) {
+        self.debounceInterval = debounceInterval
+    }
+
+    /// Returns `true` when the event is a pure `⌥ Option + Middle Mouse` press outside the debounce window.
+    public mutating func shouldTrigger(
+        buttonNumber: Int,
+        optionPressed: Bool,
+        otherModifiersPressed: Bool,
+        timestamp: TimeInterval
+    ) -> Bool {
+        guard buttonNumber == Self.middleButtonNumber,
+              optionPressed,
+              !otherModifiersPressed else {
+            return false
+        }
+        guard (timestamp - lastTriggerTimestamp) >= debounceInterval else {
+            return false
+        }
+        lastTriggerTimestamp = timestamp
+        return true
+    }
+}

@@ -44,7 +44,7 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 
 <br />
 
-- **Triple Display Modes + Fullscreen StandBy (`⌃⌥⌘S`)**: Switch effortlessly between **Rectangular Digital**, **Circular Analog**, and mechanical **Flip Clock**, or enter seamless edge-to-edge **Fullscreen StandBy** (`Esc` to exit) with optional **Dual-Widget mode** (Clock + Typing/Focus or Secondary World Clock), **OLED burn-in pixel shift**, **IOKit display sleep prevention**, and optional **Auto-StandBy on idle**.
+- **Triple Display Modes + Fullscreen StandBy (`⌃⌥⌘S` or `⌥ + Middle Click` on clock)**: Switch effortlessly between **Rectangular Digital**, **Circular Analog**, and mechanical **Flip Clock**, or enter seamless edge-to-edge **Fullscreen StandBy** (`Esc` or `⌥ + Middle Click` to exit) with optional **Dual-Widget mode** (Clock + Typing/Focus or Secondary World Clock), **OLED burn-in pixel shift**, **IOKit display sleep prevention**, and optional **Auto-StandBy on idle**.
 - **4 StandBy Palettes + Auto Night Red**:
   - **StandBy Classic** — crisp OLED white with signature StandBy orange accents
   - **Night Red** — low-glare crimson inspired by StandBy Night Mode (supports automatic Dark Mode or 22:00–07:00 schedule)
@@ -118,7 +118,7 @@ brew upgrade --cask ohmyclock
 ### Option 2: Download Prebuilt App
 
 Grab the **signed & Apple Notarized** `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
-1. Open `ohmyclock-v1.3.1-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.3.1-macos-arm64.zip`).
+1. Open `ohmyclock-v1.3.2-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.3.2-macos-arm64.zip`).
 2. Launch directly — no quarantine bypass required.
 
 ### Option 3: Build from Source

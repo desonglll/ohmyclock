@@ -49,6 +49,8 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
     private var focusSessionStartKeystrokes: Int = 0
     private var focusSessionStartActiveSeconds: Int = 0
     private var screenParamsObserver: NSObjectProtocol?
+    private var inactiveClockMiddleClickMonitor: Any?
+    private var optionMiddleClickTrigger = OptionMiddleClickTrigger()
 
     public let cornerMargin: CGFloat = 20
     public let magneticSnapThreshold: CGFloat = 44
@@ -312,6 +314,9 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         floatingPanel.doubleClickExcludedBottomInset = 36
         floatingPanel.onDoubleClick = { [weak self] in
             self?.toggleStyle()
+        }
+        floatingPanel.onOptionMiddleClick = { [weak self] in
+            self?.handleOptionMiddleClickOnClock()
         }
         floatingPanel.onDragMoved = { [weak self] in
             self?.syncAttachedHUDDuringClockDrag()
@@ -1271,6 +1276,9 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         window.onEscapePressed = { [weak self] in
             self?.toggleFullscreenStandBy()
         }
+        window.onOptionMiddleClick = { [weak self] in
+            self?.handleOptionMiddleClickOnClock()
+        }
         window.contentView = NSHostingView(
             rootView: FullscreenStandByView(
                 settings: settings,
@@ -1868,6 +1876,44 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
                 self?.updateHUDGeometry(animated: true)
             }
         }
+
+        // Fallback for inactive background middle-clicks strictly inside the floating clock bounds
+        // (macOS does not always route `.otherMouseDown` directly to an inactive `.nonactivatingPanel`).
+        inactiveClockMiddleClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .otherMouseDown) { [weak self] event in
+            let button = event.buttonNumber
+            let flags = event.modifierFlags
+            let mouseLoc = NSEvent.mouseLocation
+            Task { @MainActor [weak self] in
+                guard let self,
+                      button == OptionMiddleClickTrigger.middleButtonNumber,
+                      let panel = self.panel,
+                      panel.isVisible,
+                      panel.frame.contains(mouseLoc) else { return }
+                let masked = flags.intersection([.command, .control, .shift, .option])
+                let cgFlags = CGEventSource.flagsState(.combinedSessionState)
+                let optionDown = masked.contains(.option) || cgFlags.contains(.maskAlternate)
+                let otherModsDown = masked.contains(.command)
+                    || masked.contains(.control)
+                    || masked.contains(.shift)
+                    || cgFlags.contains(.maskCommand)
+                    || cgFlags.contains(.maskControl)
+                    || cgFlags.contains(.maskShift)
+                guard optionDown && !otherModsDown else { return }
+                self.handleOptionMiddleClickOnClock()
+            }
+        }
+    }
+
+    private func handleOptionMiddleClickOnClock() {
+        guard optionMiddleClickTrigger.shouldTrigger(
+            buttonNumber: OptionMiddleClickTrigger.middleButtonNumber,
+            optionPressed: true,
+            otherModifiersPressed: false,
+            timestamp: ProcessInfo.processInfo.systemUptime
+        ) else {
+            return
+        }
+        toggleFullscreenStandBy()
     }
 
     private func isOptionKeyBypassActive() -> Bool {
@@ -2010,6 +2056,10 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         if let screenParamsObserver {
             NotificationCenter.default.removeObserver(screenParamsObserver)
             self.screenParamsObserver = nil
+        }
+        if let inactiveClockMiddleClickMonitor {
+            NSEvent.removeMonitor(inactiveClockMiddleClickMonitor)
+            self.inactiveClockMiddleClickMonitor = nil
         }
         settingsWindow?.close()
         settingsWindow = nil

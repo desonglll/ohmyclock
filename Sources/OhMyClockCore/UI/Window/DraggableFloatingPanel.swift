@@ -6,6 +6,7 @@ import AppKit
 @MainActor
 open class DraggableFloatingPanel: NSPanel {
     public var onDoubleClick: (() -> Void)?
+    public var onOptionMiddleClick: (() -> Void)?
     public var onDragMoved: (() -> Void)?
     public var onDragFinished: (() -> Void)?
     /// Optional bottom inset reserved for hover buttons so rapid clicks inside the hover pill don't trigger double-click.
@@ -89,6 +90,25 @@ open class DraggableFloatingPanel: NSPanel {
             if event.clickCount == 2 && event.locationInWindow.y > doubleClickExcludedBottomInset {
                 onDoubleClick?()
                 return
+            }
+            super.sendEvent(event)
+
+        case .otherMouseDown:
+            if event.buttonNumber == OptionMiddleClickTrigger.middleButtonNumber,
+               let onOptionMiddleClick {
+                let masked = event.modifierFlags.intersection([.command, .control, .shift, .option])
+                let cgFlags = CGEventSource.flagsState(.combinedSessionState)
+                let optionDown = masked.contains(.option) || cgFlags.contains(.maskAlternate)
+                let otherModsDown = masked.contains(.command)
+                    || masked.contains(.control)
+                    || masked.contains(.shift)
+                    || cgFlags.contains(.maskCommand)
+                    || cgFlags.contains(.maskControl)
+                    || cgFlags.contains(.maskShift)
+                if optionDown && !otherModsDown {
+                    onOptionMiddleClick()
+                    return
+                }
             }
             super.sendEvent(event)
 

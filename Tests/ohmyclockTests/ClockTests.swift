@@ -1070,4 +1070,22 @@ struct ClockTests {
         #expect(s2.hudAttachedToClock == true)
         #expect(s2.hudClockAlignment == .center)
     }
+
+    @Test("OptionMiddleClickTrigger detects pure Option + middle mouse click and debounces rapid bounces")
+    func optionMiddleClickStandByToggle() {
+        var trigger = OptionMiddleClickTrigger(debounceInterval: 0.25)
+
+        // Wrong button or missing Option -> ignored
+        #expect(trigger.shouldTrigger(buttonNumber: 0, optionPressed: true, otherModifiersPressed: false, timestamp: 1.0) == false)
+        #expect(trigger.shouldTrigger(buttonNumber: 2, optionPressed: false, otherModifiersPressed: false, timestamp: 1.0) == false)
+        // Extra modifier (e.g. Cmd+Option+Middle) -> ignored so it won't conflict with other apps
+        #expect(trigger.shouldTrigger(buttonNumber: 2, optionPressed: true, otherModifiersPressed: true, timestamp: 1.0) == false)
+
+        // Pure Option + Middle click -> triggers
+        #expect(trigger.shouldTrigger(buttonNumber: 2, optionPressed: true, otherModifiersPressed: false, timestamp: 1.0) == true)
+        // Hardware switch bounce 80ms later -> debounced
+        #expect(trigger.shouldTrigger(buttonNumber: 2, optionPressed: true, otherModifiersPressed: false, timestamp: 1.08) == false)
+        // Deliberate second click 400ms later -> triggers again (exits fullscreen)
+        #expect(trigger.shouldTrigger(buttonNumber: 2, optionPressed: true, otherModifiersPressed: false, timestamp: 1.40) == true)
+    }
 }

@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 public final class FullscreenStandByWindow: NSWindow {
     public var onEscapePressed: (() -> Void)?
+    public var onOptionMiddleClick: (() -> Void)?
 
     public override var canBecomeKey: Bool { true }
     public override var canBecomeMain: Bool { true }
@@ -15,6 +16,26 @@ public final class FullscreenStandByWindow: NSWindow {
             return
         }
         super.keyDown(with: event)
+    }
+
+    public override func otherMouseDown(with event: NSEvent) {
+        if event.buttonNumber == OptionMiddleClickTrigger.middleButtonNumber,
+           let onOptionMiddleClick {
+            let masked = event.modifierFlags.intersection([.command, .control, .shift, .option])
+            let cgFlags = CGEventSource.flagsState(.combinedSessionState)
+            let optionDown = masked.contains(.option) || cgFlags.contains(.maskAlternate)
+            let otherModsDown = masked.contains(.command)
+                || masked.contains(.control)
+                || masked.contains(.shift)
+                || cgFlags.contains(.maskCommand)
+                || cgFlags.contains(.maskControl)
+                || cgFlags.contains(.maskShift)
+            if optionDown && !otherModsDown {
+                onOptionMiddleClick()
+                return
+            }
+        }
+        super.otherMouseDown(with: event)
     }
 }
 
