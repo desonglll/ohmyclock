@@ -144,6 +144,32 @@ public enum KeystrokeFormatter {
         return FormattedKeystroke(label: typed, isShortcut: false, isPrintableText: true)
     }
 
+    /// Canonical key label suitable for keyboard heatmap aggregation (never stores sequential text).
+    public static func canonicalHeatmapKey(for input: KeyEventInput) -> String {
+        switch input.keyCode {
+        case 49: return "Space"
+        case 36: return "Return"
+        case 76: return "Enter"
+        case 48: return "Tab"
+        case 51: return "Backspace"
+        case 117: return "ForwardDelete"
+        case 53: return "Escape"
+        case 123: return "Left"
+        case 124: return "Right"
+        case 125: return "Down"
+        case 126: return "Up"
+        default:
+            if let symbol = specialKeySymbols[input.keyCode] {
+                return symbol
+            }
+            let cleaned = cleanKeyLabel(input.charactersIgnoringModifiers).uppercased()
+            if !cleaned.isEmpty {
+                return cleaned
+            }
+            return "Key(\(input.keyCode))"
+        }
+    }
+
     private static func cleanKeyLabel(_ raw: String) -> String {
         let filtered = raw.unicodeScalars.filter { scalar in
             !CharacterSet.controlCharacters.contains(scalar)

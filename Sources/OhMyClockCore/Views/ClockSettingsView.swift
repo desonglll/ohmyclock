@@ -23,12 +23,13 @@ public struct ClockSettingsView: View {
                 sizeSection
                 displayInfoSection
                 keyCastrAndTypingSection
+                dataStorageSection
                 cornerSection
                 appearanceSection
             }
             .padding(18)
         }
-        .frame(width: 364, height: 620)
+        .frame(width: 374, height: 650)
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear {
             keyMonitor.refreshPermissionStatus()
@@ -149,24 +150,23 @@ public struct ClockSettingsView: View {
         let metrics = keyMonitor.metrics
         return sectionCard(title: "按键与打字独立悬浮窗（与时钟分离）") {
             VStack(alignment: .leading, spacing: 10) {
-                // Native Accessibility permission indicator
-                if !keyMonitor.isAccessibilityGranted {
+                // Clean single-row entry into the guided onboarding card
+                if !keyMonitor.isGlobalCaptureReady {
                     HStack(spacing: 8) {
                         Image(systemName: "lock.shield")
                             .foregroundStyle(.orange)
-                        Text("需开启 macOS 辅助功能权限以监听全局按键")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
+                        Text("尚未开启全局按键监听权限")
+                            .font(.system(size: 12, weight: .medium))
                         Spacer()
-                        Button("前往授权") {
+                        Button("开启引导") {
                             actions.onRequestAccessibility()
                         }
                         .buttonStyle(.borderedProminent)
-                        .controlSize(.mini)
+                        .controlSize(.small)
                     }
-                    .padding(8)
+                    .padding(10)
                     .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(Color.orange.opacity(0.10))
                     )
                 } else {
@@ -174,7 +174,7 @@ public struct ClockSettingsView: View {
                         Circle()
                             .fill(Color.green)
                             .frame(width: 6, height: 6)
-                        Text("独立悬浮窗已就绪 · 密码输入自动隐私屏蔽")
+                        Text("独立悬浮窗全局监听已就绪 · 密码输入自动隐私屏蔽")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -226,12 +226,35 @@ public struct ClockSettingsView: View {
                     )
 
                     HStack {
+                        if let topApp = metrics.todayTopApp {
+                            Text("今日最常输入：\(topApp)")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                         Spacer()
                         Button("重置今日统计") {
                             actions.onResetTypingMetrics()
                         }
                         .buttonStyle(.link)
                         .font(.system(size: 11))
+                    }
+                }
+
+                Divider()
+
+                HStack {
+                    Toggle("速度与时刻彩蛋（09:41 / 10:24 / 手速突破）", isOn: Binding(
+                        get: { settings.enableEasterEggs },
+                        set: { _ in actions.onToggleEasterEggs() }
+                    ))
+                    Spacer()
+                    if settings.enableEasterEggs {
+                        Button("预览") {
+                            actions.onPreviewEasterEgg()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
                     }
                 }
 
@@ -269,6 +292,82 @@ public struct ClockSettingsView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var dataStorageSection: some View {
+        let metrics = keyMonitor.metrics
+        return sectionCard(title: "本地数据与导入 / 导出") {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 0) {
+                    metricBadge(title: "累计击键", value: "\(metrics.lifetimeKeystrokes)")
+                    metricBadge(title: "活跃天数", value: "\(metrics.lifetimeActiveDays)")
+                    metricBadge(title: "最长连续", value: "\(metrics.longestStreakDays) 天")
+                }
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(Color.primary.opacity(0.05))
+                )
+
+                Text("已记录每日/每小时节律、键位频次、快捷键排行、各应用输入分布与分钟级 KPM 采样（不含原文密码）。")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+
+                Button {
+                    actions.onOpenTypingInsights()
+                } label: {
+                    Label("打开打字可视化洞察面板（热力图 / 词频 / keybr 优化）", systemImage: "chart.bar.xaxis")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 3)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+
+                HStack(spacing: 6) {
+                    Button("导出 JSON") {
+                        actions.onExportJSON()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+
+                    Button("导出 CSV") {
+                        actions.onExportCSV()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+
+                    Button("导入数据...") {
+                        actions.onImportData()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+
+                    Spacer()
+                }
+
+                Divider()
+
+                HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("统一本地存储路径（测试与正式安装共享）")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.secondary)
+                        Text(settings.storagePaths.displayPath)
+                            .font(.system(size: 10.5, design: .monospaced))
+                            .foregroundStyle(.primary.opacity(0.85))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    Spacer()
+                    Button("打开目录") {
+                        actions.onOpenDataFolder()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
+            }
+        }
     }
 
     private var cornerSection: some View {

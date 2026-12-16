@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Borderless, non-activating floating panel that stays above other windows without stealing focus.
 @MainActor
@@ -35,18 +36,22 @@ public final class FloatingClockPanel: NSPanel {
 public final class ClockWindowController: NSObject, NSWindowDelegate {
     public let settings: ClockSettings
     public let keyMonitor: KeyMonitorService
+    public let easterEggs: EasterEggEngine
 
     private var panel: FloatingClockPanel?
     private var hostingView: NSHostingView<ClockRootView>?
     private var keyHUDPanel: KeystrokeHUDPanel?
     private var keyHUDHostingView: NSHostingView<KeystrokeHUDView>?
     private var settingsWindow: NSWindow?
+    private var onboardingWindow: NSWindow?
+    private var insightsWindow: NSWindow?
 
     private var isProgrammaticClockUpdate = false
     private var isProgrammaticHUDUpdate = false
     private var hasPendingClockDrag = false
     private var hasPendingHUDDrag = false
     private var hudShadowRefreshTask: Task<Void, Never>?
+    private var iconicTimeTimer: Timer?
     private var mouseUpMonitor: Any?
     private var screenParamsObserver: NSObjectProtocol?
 
@@ -55,10 +60,12 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
 
     public init(
         settings: ClockSettings,
-        keyMonitor: KeyMonitorService = KeyMonitorService()
+        keyMonitor: KeyMonitorService = KeyMonitorService(),
+        easterEggs: EasterEggEngine = EasterEggEngine()
     ) {
         self.settings = settings
         self.keyMonitor = keyMonitor
+        self.easterEggs = easterEggs
         super.init()
     }
 
@@ -114,11 +121,32 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         onToggleTypingMetrics: { [weak self] in
             self?.toggleTypingMetrics()
         },
+        onToggleEasterEggs: { [weak self] in
+            self?.toggleEasterEggs()
+        },
+        onPreviewEasterEgg: { [weak self] in
+            self?.previewEasterEgg()
+        },
         onResetTypingMetrics: { [weak self] in
             self?.keyMonitor.metrics.reset()
         },
         onRequestAccessibility: { [weak self] in
-            self?.keyMonitor.requestAccessibilityPermission()
+            self?.openPermissionOnboarding()
+        },
+        onExportJSON: { [weak self] in
+            self?.exportFullJSON()
+        },
+        onExportCSV: { [weak self] in
+            self?.exportDailyCSV()
+        },
+        onImportData: { [weak self] in
+            self?.importBackupJSON()
+        },
+        onOpenDataFolder: { [weak self] in
+            self?.openDataFolder()
+        },
+        onOpenTypingInsights: { [weak self] in
+            self?.openTypingInsights()
         },
         onOpenSettings: { [weak self] in
             self?.openSettings()
@@ -162,11 +190,162 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         keyMonitor.onDisplayStateChanged = { [weak self] in
             self?.syncKeyHUDState()
         }
+        keyMonitor.onKeystrokeRecorded = { [weak self] kpm, todayTotal, isActive in
+            guard let self else { return }
+            self.easterEggs.evaluateTyping(
+                currentKPM: kpm,
+                todayKeystrokes: todayTotal,
+                isActivelyTyping: isActive,
+                enabled: self.settings.enableEasterEggs
+            )
+        }
+        easterEggs.onVisibilityChanged = { [weak self] in
+            self?.syncKeyHUDState()
+        }
+        startIconicTimeEasterEggTimer()
         syncKeyMonitorConfiguration()
 
         if settings.isClockVisible {
             showClockWindow()
         }
+
+        scheduleInitialOnboardingIfNeeded()
+    }
+
+    private func scheduleInitialOnboardingIfNeeded() {
+        if keyMonitor.isGlobalCaptureReady {
+            if !settings.hasCompletedPermissionOnboarding {
+                settings.hasCompletedPermissionOnboarding = true
+            }
+            return
+        }
+
+        guard !settings.hasCompletedPermissionOnboarding,
+              (settings.enableKeyCastr || settings.showTypingMetrics) else {
+            return
+        }
+
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard let self,
+                  !self.settings.hasCompletedPermissionOnboarding,
+                  !self.keyMonitor.isGlobalCaptureReady else { return }
+            self.openPermissionOnboarding()
+        }
+    }
+
+    public func openPermissionOnboarding() {
+        keyMonitor.refreshPermissionStatus()
+        if let onboardingWindow {
+            onboardingWindow.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 410, height: 446),
+            styleMask: [.titled, .closable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.isReleasedWhenClosed = false
+        window.level = .floating
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+
+        let view = PermissionOnboardingView(
+            keyMonitor: keyMonitor,
+            onRequestPermission: { [weak self] in
+                guard let self else { return }
+                self.nudgeOnboardingWindowAside()
+                self.keyMonitor.requestAccessibilityPermission()
+            },
+            onOpenInputMonitoring: { [weak self] in
+                guard let self else { return }
+                self.nudgeOnboardingWindowAside()
+                self.keyMonitor.openInputMonitoringSettings()
+            },
+            onSkipClockOnly: { [weak self] in
+                guard let self else { return }
+                self.settings.hasCompletedPermissionOnboarding = true
+                self.settings.enableKeyCastr = false
+                self.settings.showTypingMetrics = false
+                self.syncKeyMonitorConfiguration()
+                self.closePermissionOnboarding()
+            },
+            onFinish: { [weak self] in
+                guard let self else { return }
+                self.settings.hasCompletedPermissionOnboarding = true
+                self.syncKeyMonitorConfiguration()
+                self.closePermissionOnboarding()
+            }
+        )
+
+        window.contentView = NSHostingView(rootView: view)
+        window.center()
+
+        self.onboardingWindow = window
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func closePermissionOnboarding() {
+        keyMonitor.setHighFrequencyPermissionPolling(false)
+        onboardingWindow?.close()
+        onboardingWindow = nil
+        insightsWindow?.close()
+        insightsWindow = nil
+    }
+
+    /// Slides the onboarding card gently to the right side of the screen so System Settings never covers it.
+    private func nudgeOnboardingWindowAside() {
+        guard let onboardingWindow else { return }
+        let visible = (onboardingWindow.screen ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
+            ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let targetX = max(visible.minX + 24, visible.maxX - onboardingWindow.frame.width - 36)
+        let targetY = visible.midY - onboardingWindow.frame.height * 0.5
+        let targetFrame = CGRect(
+            origin: CGPoint(x: round(targetX), y: round(targetY)),
+            size: onboardingWindow.frame.size
+        )
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.28
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            onboardingWindow.animator().setFrame(targetFrame, display: true)
+        }
+    }
+
+    public func openTypingInsights() {
+        if let insightsWindow {
+            insightsWindow.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 900, height: 720),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "ohmyclock · 打字数据洞察"
+        window.isReleasedWhenClosed = false
+        window.minSize = NSSize(width: 840, height: 620)
+        window.contentView = NSHostingView(
+            rootView: TypingInsightsView(
+                metrics: keyMonitor.metrics,
+                onExportJSON: { [weak self] in self?.exportFullJSON() },
+                onExportCSV: { [weak self] in self?.exportDailyCSV() },
+                onImportData: { [weak self] in self?.importBackupJSON() }
+            )
+        )
+        window.center()
+
+        self.insightsWindow = window
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     public func openSettings() {
@@ -178,7 +357,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         }
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 364, height: 640),
+            contentRect: NSRect(x: 0, y: 0, width: 374, height: 650),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -296,6 +475,9 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         settings.enableKeyCastr.toggle()
         syncKeyMonitorConfiguration()
         updateHUDGeometry(animated: true)
+        if settings.enableKeyCastr && !keyMonitor.isGlobalCaptureReady {
+            openPermissionOnboarding()
+        }
     }
 
     public func selectKeyCastrMode(_ mode: KeyCastrMode) {
@@ -307,6 +489,164 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         settings.showTypingMetrics.toggle()
         syncKeyMonitorConfiguration()
         updateHUDGeometry(animated: true)
+        if settings.showTypingMetrics && !keyMonitor.isGlobalCaptureReady {
+            openPermissionOnboarding()
+        }
+    }
+
+    public func toggleEasterEggs() {
+        settings.enableEasterEggs.toggle()
+        if !settings.enableEasterEggs {
+            easterEggs.dismiss()
+        }
+        updateHUDGeometry(animated: true)
+        syncKeyHUDState()
+    }
+
+    public func previewEasterEgg() {
+        if !settings.enableEasterEggs {
+            settings.enableEasterEggs = true
+            updateHUDGeometry(animated: false)
+        }
+        easterEggs.triggerPreview()
+        syncKeyHUDState()
+    }
+
+    private func startIconicTimeEasterEggTimer() {
+        iconicTimeTimer?.invalidate()
+        let timer = Timer(timeInterval: 15.0, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.settings.enableEasterEggs else { return }
+                let now = Date()
+                self.easterEggs.evaluateTime(
+                    snapshot: TimeSnapshot(date: now),
+                    isActivelyTyping: self.keyMonitor.metrics.isActivelyTyping,
+                    enabled: true,
+                    now: now
+                )
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        iconicTimeTimer = timer
+    }
+
+    // MARK: - Unified Storage, Import & Export
+
+    public func openDataFolder() {
+        try? settings.storagePaths.ensureDirectoryExists()
+        settings.persist()
+        keyMonitor.metrics.saveNow()
+        NSWorkspace.shared.open(settings.storagePaths.baseDirectory)
+    }
+
+    public func exportFullJSON() {
+        NSApp.activate(ignoringOtherApps: true)
+        let savePanel = NSSavePanel()
+        savePanel.title = "导出 ohmyclock 完整数据（JSON）"
+        savePanel.allowedContentTypes = [.json]
+        savePanel.nameFieldStringValue = "ohmyclock-backup-\(TypingStatsArchive.dateKey(for: Date())).json"
+        savePanel.canCreateDirectories = true
+
+        guard savePanel.runModal() == .OK, let url = savePanel.url else { return }
+        do {
+            let data = try keyMonitor.metrics.exportBackupJSON(settings: settings.makeSnapshot())
+            try data.write(to: url, options: .atomic)
+            presentAlert(
+                title: "导出成功",
+                message: "已导出完整打字统计与偏好设置至：\n\(url.path)"
+            )
+        } catch {
+            presentAlert(
+                title: "导出失败",
+                message: error.localizedDescription,
+                style: .warning
+            )
+        }
+    }
+
+    public func exportDailyCSV() {
+        NSApp.activate(ignoringOtherApps: true)
+        let savePanel = NSSavePanel()
+        savePanel.title = "导出每日打字汇总（CSV）"
+        savePanel.allowedContentTypes = [.commaSeparatedText]
+        savePanel.nameFieldStringValue = "ohmyclock-daily-\(TypingStatsArchive.dateKey(for: Date())).csv"
+        savePanel.canCreateDirectories = true
+
+        guard savePanel.runModal() == .OK, let url = savePanel.url else { return }
+        do {
+            let data = keyMonitor.metrics.exportDailyCSVData()
+            try data.write(to: url, options: .atomic)
+            presentAlert(
+                title: "CSV 导出成功",
+                message: "已导出每日打字汇总表格至：\n\(url.path)"
+            )
+        } catch {
+            presentAlert(
+                title: "导出失败",
+                message: error.localizedDescription,
+                style: .warning
+            )
+        }
+    }
+
+    public func importBackupJSON() {
+        NSApp.activate(ignoringOtherApps: true)
+        let openPanel = NSOpenPanel()
+        openPanel.title = "导入 ohmyclock 数据（JSON）"
+        openPanel.allowedContentTypes = [.json]
+        openPanel.allowsMultipleSelection = false
+        openPanel.canChooseDirectories = false
+
+        guard openPanel.runModal() == .OK, let url = openPanel.url else { return }
+
+        let modeAlert = NSAlert()
+        modeAlert.messageText = "选择导入方式"
+        modeAlert.informativeText = "「合并导入」会将导入文件中的历史记录与本机现有打字数据累加合并；「覆盖导入」会用备份文件完全替换本机数据。"
+        modeAlert.addButton(withTitle: "合并导入（推荐）")
+        modeAlert.addButton(withTitle: "覆盖导入")
+        modeAlert.addButton(withTitle: "取消")
+
+        let response = modeAlert.runModal()
+        let mode: DataImportMode
+        switch response {
+        case .alertFirstButtonReturn:
+            mode = .merge
+        case .alertSecondButtonReturn:
+            mode = .replace
+        default:
+            return
+        }
+
+        do {
+            let data = try Data(contentsOf: url)
+            let importedSettings = try keyMonitor.metrics.importBackupJSON(data, mode: mode)
+            if mode == .replace, let importedSettings {
+                settings.applySnapshot(importedSettings)
+                applyWindowLevel()
+                updateClockGeometry(animated: true)
+                updateHUDGeometry(animated: true)
+                syncKeyMonitorConfiguration()
+            }
+            presentAlert(
+                title: "导入成功",
+                message: "已\(mode == .merge ? "合并" : "覆盖")导入打字数据。当前累计 \(keyMonitor.metrics.lifetimeKeystrokes) 次击键，共 \(keyMonitor.metrics.lifetimeActiveDays) 个活跃日。"
+            )
+        } catch {
+            presentAlert(
+                title: "导入失败",
+                message: "无法解析该 JSON 文件：\(error.localizedDescription)",
+                style: .warning
+            )
+        }
+    }
+
+    private func presentAlert(title: String, message: String, style: NSAlert.Style = .informational) {
+        let alert = NSAlert()
+        alert.alertStyle = style
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: "好")
+        alert.runModal()
     }
 
     // MARK: - Standalone KeyCastr / Typing HUD Management
@@ -329,6 +669,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         let hudView = KeystrokeHUDView(
             settings: settings,
             keyMonitor: keyMonitor,
+            easterEggs: easterEggs,
             actions: actions,
             horizontalAlignment: hAlign,
             showKeystrokeOnTop: keyOnTop
@@ -423,6 +764,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         keyHUDHostingView.rootView = KeystrokeHUDView(
             settings: settings,
             keyMonitor: keyMonitor,
+            easterEggs: easterEggs,
             actions: actions,
             horizontalAlignment: hAlign,
             showKeystrokeOnTop: keyOnTop
@@ -433,15 +775,16 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         guard let keyHUDPanel else { return }
         let shouldShowMetrics = settings.showTypingMetrics
         let shouldShowKeystroke = settings.enableKeyCastr && keyMonitor.displayState.isVisible
+        let shouldShowEasterEgg = settings.enableEasterEggs && easterEggs.isVisible
 
-        if shouldShowMetrics || shouldShowKeystroke {
-            // Draggable when KPM pill is shown; pure click-through when only ephemeral KeyCastr is active.
+        if shouldShowMetrics || shouldShowKeystroke || shouldShowEasterEgg {
+            // Draggable when KPM pill is shown; pure click-through when only ephemeral KeyCastr/EasterEgg is active.
             keyHUDPanel.ignoresMouseEvents = !shouldShowMetrics
             keyHUDPanel.level = settings.isAlwaysOnTop ? .floating : .normal
             keyHUDPanel.orderFrontRegardless()
             refreshHUDShadow()
         } else {
-            // Completely remove window when neither pill is visible so zero invisible chrome remains.
+            // Completely remove window when no pill is visible so zero invisible chrome remains.
             keyHUDPanel.ignoresMouseEvents = true
             keyHUDPanel.orderOut(nil)
         }
@@ -625,6 +968,10 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
     public func tearDown() {
         hudShadowRefreshTask?.cancel()
         hudShadowRefreshTask = nil
+        iconicTimeTimer?.invalidate()
+        iconicTimeTimer = nil
+        easterEggs.dismiss()
+        settings.persist()
         keyMonitor.stop()
         if let mouseUpMonitor {
             NSEvent.removeMonitor(mouseUpMonitor)
@@ -636,6 +983,10 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         }
         settingsWindow?.close()
         settingsWindow = nil
+        onboardingWindow?.close()
+        onboardingWindow = nil
+        insightsWindow?.close()
+        insightsWindow = nil
         keyHUDPanel?.orderOut(nil)
         keyHUDPanel?.close()
         keyHUDPanel = nil

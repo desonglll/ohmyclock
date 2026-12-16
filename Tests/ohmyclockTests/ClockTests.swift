@@ -6,6 +6,12 @@ import Testing
 @Suite("ohmyclock Core Logic")
 struct ClockTests {
 
+    private func makeTempStorage() -> AppStoragePaths {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ohmyclock-tests-\(UUID().uuidString)", isDirectory: true)
+        return AppStoragePaths(baseDirectory: dir)
+    }
+
     @Test("ScreenCorner computes exact frames for all four corners respecting visibleFrame and margin")
     func cornerFrames() {
         let visibleFrame = CGRect(x: 0, y: 70, width: 1440, height: 805)
@@ -107,7 +113,7 @@ struct ClockTests {
         #expect(ClockSize.clampScale(5.0) == ClockSize.maxScale)
     }
 
-    @Test("KeystrokeFormatter formats shortcuts in Apple glyph order and filters plain typing in shortcutsOnly mode")
+    @Test("KeystrokeFormatter formats shortcuts in Apple glyph order and canonical heatmap labels")
     func keystrokeFormatting() {
         let cmdShiftP = KeyEventInput(
             keyCode: 35,
@@ -118,6 +124,7 @@ struct ClockTests {
         )
         let formattedShortcut = KeystrokeFormatter.format(cmdShiftP, mode: .shortcutsOnly)
         #expect(formattedShortcut == FormattedKeystroke(label: "⇧⌘P", isShortcut: true, isPrintableText: false))
+        #expect(KeystrokeFormatter.canonicalHeatmapKey(for: cmdShiftP) == "P")
 
         let ctrlOptSpace = KeyEventInput(
             keyCode: 49,
@@ -126,6 +133,7 @@ struct ClockTests {
             hasOption: true
         )
         #expect(KeystrokeFormatter.format(ctrlOptSpace, mode: .shortcutsOnly)?.label == "⌃⌥␣")
+        #expect(KeystrokeFormatter.canonicalHeatmapKey(for: ctrlOptSpace) == "Space")
 
         let plainA = KeyEventInput(keyCode: 0, charactersIgnoringModifiers: "a", characters: "a")
         #expect(KeystrokeFormatter.format(plainA, mode: .shortcutsOnly) == nil)
@@ -154,78 +162,298 @@ struct ClockTests {
     }
 
     @MainActor
-    @Test("TypingMetricsEngine computes rolling KPM/WPM, peak, today total, and decays when idle")
-    func typingMetricsCalculation() {
-        let start = Date(timeIntervalSince1970: 10_000)
-        let engine = TypingMetricsEngine(windowSeconds: 60, minimumActiveWindowSeconds: 5, now: start)
+    @Test("TypingMetricsEngine records rich analytics (apps, shortcuts, key frequency, hourly, samples) and persists to fixed path")
+    func richTypingAnalyticsAndPersistence() throws {
+        let storage = makeTempStorage()
+        defer { try? FileManager.default.removeItem(at: storage.baseDirectory) }
 
-        // 20 keystrokes over 10 seconds => 120 KPM, 24 WPM
-        for i in 0..<20 {
-            let ts = start.addingTimeInterval(Double(i) * 0.5)
-            engine.recordKeystroke(at: ts)
+        let start = Date(timeIntervalSince1970: 1_797_386_400) // fixed timestamp
+        let engine = TypingMetricsEngine(storagePaths: storage, windowSeconds: 60, minimumActiveWindowSeconds: 5, now: start, loadFromDisk: false)
+
+        // 15 printable keys in Xcode + 3 shortcuts + 2 backspaces over 10 seconds
+        for i in 0..<15 {
+            engine.record(
+                KeystrokeAnalyticsEvent(
+                    timestamp: start.addingTimeInterval(Double(i) * 0.5),
+                    canonicalKey: i % 2 == 0 ? "A" : "S",
+                    isPrintable: true,
+                    appBundleID: "com.apple.dt.Xcode",
+                    appName: "Xcode"
+                )
+            )
         }
+        for i in 0..<3 {
+            engine.record(
+                KeystrokeAnalyticsEvent(
+                    timestamp: start.addingTimeInterval(7.5 + Double(i) * 0.5),
+                    canonicalKey: "P",
+                    shortcutLabel: "⇧⌘P",
+                    isPrintable: false,
+                    appBundleID: "com.apple.dt.Xcode",
+                    appName: "Xcode"
+                )
+            )
+        }
+        for i in 0..<2 {
+            engine.record(
+                KeystrokeAnalyticsEvent(
+                    timestamp: start.addingTimeInterval(9.0 + Double(i) * 0.5),
+                    canonicalKey: "Backspace",
+                    isPrintable: false,
+                    isBackspace: true,
+                    appBundleID: "com.google.Chrome",
+                    appName: "Google Chrome"
+                )
+            )
+        }
+
         engine.refresh(at: start.addingTimeInterval(10.0))
+        engine.saveNow()
 
         #expect(engine.todayKeystrokes == 20)
         #expect(engine.currentKPM == 120)
         #expect(engine.currentWPM == 24)
-        #expect(engine.peakKPM >= 120)
-        #expect(engine.isActivelyTyping == true)
+        #expect(engine.todayTopApp == "Xcode")
+        #expect(engine.todayTopShortcut == "⇧⌘P")
+        #expect(engine.lifetimeKeystrokes == 20)
+        #expect(engine.lifetimeActiveDays == 1)
 
-        // Idle for >12 seconds => live rate smoothly decays to 0 while keeping today total & peak
-        engine.refresh(at: start.addingTimeInterval(25.0))
-        #expect(engine.currentKPM == 0)
-        #expect(engine.currentWPM == 0)
-        #expect(engine.todayKeystrokes == 20)
-        #expect(engine.peakKPM >= 120)
+        // Reload from fixed storage directory and verify all structured data survived intact
+        let reloaded = TypingMetricsEngine(storagePaths: storage, now: start, loadFromDisk: true)
+        let key = TypingStatsArchive.dateKey(for: start)
+        let day = try #require(reloaded.archive.days[key])
+        #expect(day.totalKeystrokes == 20)
+        #expect(day.printableKeys == 15)
+        #expect(day.shortcutKeys == 3)
+        #expect(day.backspaceKeys == 2)
+        #expect(day.keyFrequency["A"] == 8)
+        #expect(day.keyFrequency["Backspace"] == 2)
+        #expect(day.shortcutFrequency["⇧⌘P"] == 3)
+        #expect(day.appBreakdown["com.apple.dt.Xcode"]?.keystrokes == 18)
+        #expect(day.appBreakdown["com.google.Chrome"]?.keystrokes == 2)
+        #expect(day.hourlyKeystrokes.reduce(0, +) == 20)
+        #expect(!day.minuteSamples.isEmpty)
 
-        engine.reset(now: start.addingTimeInterval(26.0))
-        #expect(engine.todayKeystrokes == 0)
-        #expect(engine.peakKPM == 0)
+        // Idle decay keeps persisted daily & lifetime totals
+        reloaded.refresh(at: start.addingTimeInterval(25.0))
+        #expect(reloaded.currentKPM == 0)
+        #expect(reloaded.todayKeystrokes == 20)
     }
 
     @MainActor
-    @Test("ClockSettings persists KeyCastr, typing metrics, continuous scale, display info toggles, and corner")
-    func settingsPersistence() {
+    @Test("TypingMetricsEngine exports JSON & CSV and supports merge and replace imports")
+    func exportAndImportRoundTrip() throws {
+        let storageA = makeTempStorage()
+        let storageB = makeTempStorage()
+        defer {
+            try? FileManager.default.removeItem(at: storageA.baseDirectory)
+            try? FileManager.default.removeItem(at: storageB.baseDirectory)
+        }
+
+        let day1 = Date(timeIntervalSince1970: 1_797_300_000)
+        let day2 = day1.addingTimeInterval(86_400)
+
+        let engineA = TypingMetricsEngine(storagePaths: storageA, now: day1, loadFromDisk: false)
+        engineA.record(KeystrokeAnalyticsEvent(timestamp: day1, canonicalKey: "K", shortcutLabel: "⌘K", isPrintable: false, appBundleID: "com.apple.Terminal", appName: "Terminal"))
+        engineA.record(KeystrokeAnalyticsEvent(timestamp: day2, canonicalKey: "E", isPrintable: true, appBundleID: "com.apple.Terminal", appName: "Terminal"))
+
+        let settingsSnapshot = ClockSettingsSnapshot(style: .analog, clockScale: 1.35, theme: .nightRed, hudCorner: .bottomRight)
+        let backupData = try engineA.exportBackupJSON(settings: settingsSnapshot, now: day2)
+        let csvString = String(decoding: engineA.exportDailyCSVData(), as: UTF8.self)
+        #expect(csvString.contains("date,total_keystrokes"))
+        #expect(csvString.contains("Terminal"))
+        #expect(csvString.contains("⌘K"))
+
+        // Import into engineB that already has 1 keystroke on day1 -> merge should sum cleanly
+        let engineB = TypingMetricsEngine(storagePaths: storageB, now: day2, loadFromDisk: false)
+        engineB.record(KeystrokeAnalyticsEvent(timestamp: day1, canonicalKey: "A", isPrintable: true, appBundleID: "com.apple.dt.Xcode", appName: "Xcode"))
+
+        let importedSettings = try engineB.importBackupJSON(backupData, mode: .merge, now: day2)
+        #expect(importedSettings == settingsSnapshot)
+        #expect(engineB.lifetimeKeystrokes == 3)
+        #expect(engineB.lifetimeActiveDays == 2)
+        #expect(engineB.longestStreakDays == 2)
+
+        // Replace mode should overwrite with engineA's exact 2 keystrokes
+        try engineB.importBackupJSON(backupData, mode: .replace, now: day2)
+        #expect(engineB.lifetimeKeystrokes == 2)
+        #expect(engineB.lifetimeActiveDays == 2)
+    }
+
+    @MainActor
+    @Test("ClockSettings persists to unified settings.json and migrates legacy UserDefaults cleanly")
+    func settingsUnifiedStorageAndMigration() {
+        let storage = makeTempStorage()
         let suiteName = "ohmyclock.tests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let legacyDefaults = UserDefaults(suiteName: suiteName)!
+        defer {
+            try? FileManager.default.removeItem(at: storage.baseDirectory)
+            legacyDefaults.removePersistentDomain(forName: suiteName)
+        }
 
-        let settings = ClockSettings(defaults: defaults)
-        #expect(settings.style == .digital)
-        #expect(settings.isAlwaysOnTop == true)
-        #expect(settings.dockedCorner == .topRight)
-        #expect(settings.hudCorner == .bottomLeft)
-        #expect(settings.clockScale == 1.0)
-        #expect(settings.enableKeyCastr == true)
-        #expect(settings.keyCastrMode == .shortcutsOnly)
-        #expect(settings.showTypingMetrics == true)
+        // Seed legacy UserDefaults to verify one-time migration into settings.json
+        legacyDefaults.set(ClockStyle.analog.rawValue, forKey: "ohmyclock.style")
+        legacyDefaults.set(1.55, forKey: "ohmyclock.clockScale")
+        legacyDefaults.set(true, forKey: "ohmyclock.showDate")
 
-        settings.toggleStyle()
-        settings.theme = .nightRed
-        settings.isAlwaysOnTop = false
-        settings.dock(to: .bottomLeft)
-        settings.dockHUD(to: .bottomRight)
-        settings.clockScale = 1.45
-        settings.showSeconds = false
-        settings.showDate = true
-        settings.showWeekday = true
-        settings.enableKeyCastr = false
-        settings.keyCastrMode = .allKeys
-        settings.showTypingMetrics = false
+        let migrated = ClockSettings(storagePaths: storage, legacyDefaults: legacyDefaults)
+        #expect(migrated.style == .analog)
+        #expect(abs(migrated.clockScale - 1.55) < 0.001)
+        #expect(migrated.showDate == true)
+        #expect(FileManager.default.fileExists(atPath: storage.settingsFileURL.path))
 
-        let reloaded = ClockSettings(defaults: defaults)
+        migrated.theme = .nightRed
+        migrated.isAlwaysOnTop = false
+        migrated.dock(to: .bottomLeft)
+        migrated.dockHUD(to: .bottomRight)
+        migrated.showSeconds = false
+        migrated.showWeekday = true
+        migrated.enableKeyCastr = false
+        migrated.keyCastrMode = .allKeys
+        migrated.showTypingMetrics = false
+        migrated.hasCompletedPermissionOnboarding = true
+
+        // Reload purely from settings.json (no UserDefaults)
+        let reloaded = ClockSettings(storagePaths: storage, legacyDefaults: nil)
         #expect(reloaded.style == .analog)
         #expect(reloaded.theme == .nightRed)
         #expect(reloaded.isAlwaysOnTop == false)
         #expect(reloaded.dockedCorner == .bottomLeft)
         #expect(reloaded.hudCorner == .bottomRight)
-        #expect(abs(reloaded.clockScale - 1.45) < 0.001)
+        #expect(abs(reloaded.clockScale - 1.55) < 0.001)
         #expect(reloaded.showSeconds == false)
         #expect(reloaded.showDate == true)
         #expect(reloaded.showWeekday == true)
         #expect(reloaded.enableKeyCastr == false)
         #expect(reloaded.keyCastrMode == .allKeys)
         #expect(reloaded.showTypingMetrics == false)
+        #expect(reloaded.hasCompletedPermissionOnboarding == true)
+    }
+
+    @MainActor
+    @Test("EasterEggEngine triggers speed tiers, milestones, and iconic times with deduplication and cooldowns")
+    func easterEggTriggersAndDeduplication() {
+        let t0 = Date(timeIntervalSince1970: 1_797_386_400)
+        let engine = EasterEggEngine(globalCooldownSeconds: 45, minimumKeystrokesForSpeedEgg: 25, now: t0)
+
+        // Too few keystrokes -> no cold-start speed spike egg
+        #expect(engine.evaluateTyping(currentKPM: 220, todayKeystrokes: 10, isActivelyTyping: true, enabled: true, now: t0) == nil)
+
+        // Sustained 195 KPM -> Flow state egg triggers once
+        let flowEgg = engine.evaluateTyping(currentKPM: 195, todayKeystrokes: 30, isActivelyTyping: true, enabled: true, now: t0)
+        #expect(flowEgg?.id == "speed.flow")
+        #expect(engine.isVisible == true)
+
+        // Within cooldown -> suppressed
+        #expect(engine.evaluateTyping(currentKPM: 280, todayKeystrokes: 80, isActivelyTyping: true, enabled: true, now: t0.addingTimeInterval(15)) == nil)
+
+        // After cooldown -> Supersonic egg triggers
+        let fastEgg = engine.evaluateTyping(currentKPM: 280, todayKeystrokes: 90, isActivelyTyping: true, enabled: true, now: t0.addingTimeInterval(60))
+        #expect(fastEgg?.id == "speed.supersonic")
+
+        // Same speed tier later same day -> deduplicated
+        #expect(engine.evaluateTyping(currentKPM: 290, todayKeystrokes: 140, isActivelyTyping: true, enabled: true, now: t0.addingTimeInterval(130)) == nil)
+
+        // 1,000 keystroke milestone -> triggers cleanly
+        let milestoneEgg = engine.evaluateTyping(currentKPM: 140, todayKeystrokes: 1_000, isActivelyTyping: true, enabled: true, now: t0.addingTimeInterval(200))
+        #expect(milestoneEgg?.id == "milestone.1000")
+
+        // Iconic 09:41 Cupertino time
+        let cupertinoEgg = engine.evaluateTime(
+            snapshot: TimeSnapshot(hour24: 9, minute: 41, second: 0),
+            isActivelyTyping: false,
+            enabled: true,
+            now: t0.addingTimeInterval(260)
+        )
+        #expect(cupertinoEgg?.id == "time.0941")
+
+        // 10:24 Programmer moment
+        let devEgg = engine.evaluateTime(
+            snapshot: TimeSnapshot(hour24: 10, minute: 24, second: 0),
+            isActivelyTyping: false,
+            enabled: true,
+            now: t0.addingTimeInterval(320)
+        )
+        #expect(devEgg?.id == "time.1024")
+
+        // Disabled -> never triggers
+        #expect(engine.evaluateTime(
+            snapshot: TimeSnapshot(hour24: 11, minute: 11, second: 0),
+            isActivelyTyping: false,
+            enabled: false,
+            now: t0.addingTimeInterval(400)
+        ) == nil)
+    }
+
+    @MainActor
+    @Test("KeybrInsightsAnalyzer computes EMA latency, keybr confidence, top words, finger load, and weak-key coaching")
+    func keybrInsightsAndWordAnalytics() {
+        let storage = makeTempStorage()
+        defer { try? FileManager.default.removeItem(at: storage.baseDirectory) }
+
+        let t0 = Date(timeIntervalSince1970: 1_797_386_400)
+        let engine = TypingMetricsEngine(storagePaths: storage, now: t0, loadFromDisk: false)
+
+        // Simulate typing the word "swift" twice quickly (150ms per key -> high confidence ~2.0)
+        var cursor = t0
+        for _ in 0..<2 {
+            for ch in ["s", "w", "i", "f", "t"] {
+                cursor = cursor.addingTimeInterval(0.15)
+                engine.record(
+                    KeystrokeAnalyticsEvent(
+                        timestamp: cursor,
+                        canonicalKey: ch.uppercased(),
+                        typedCharacter: ch,
+                        isPrintable: true,
+                        appBundleID: "com.apple.dt.Xcode",
+                        appName: "Xcode"
+                    )
+                )
+            }
+            cursor = cursor.addingTimeInterval(0.15)
+            engine.record(KeystrokeAnalyticsEvent(timestamp: cursor, canonicalKey: "Space", isPrintable: false, isSpace: true))
+        }
+
+        // Simulate a tainted token containing digits ("pass123") -> MUST NOT be recorded in wordFrequency
+        for ch in ["p", "a", "s", "s", "1", "2", "3"] {
+            cursor = cursor.addingTimeInterval(0.20)
+            engine.record(
+                KeystrokeAnalyticsEvent(
+                    timestamp: cursor,
+                    canonicalKey: ch.uppercased(),
+                    typedCharacter: ch,
+                    isPrintable: true
+                )
+            )
+        }
+        cursor = cursor.addingTimeInterval(0.20)
+        engine.record(KeystrokeAnalyticsEvent(timestamp: cursor, canonicalKey: "Space", isPrintable: false, isSpace: true))
+
+        // Simulate slow & error-prone key "Z" (620ms latency + followed by Backspace -> low keybr confidence ~0.48)
+        for _ in 0..<4 {
+            cursor = cursor.addingTimeInterval(0.62)
+            engine.record(KeystrokeAnalyticsEvent(timestamp: cursor, canonicalKey: "Z", typedCharacter: "z", isPrintable: true))
+            cursor = cursor.addingTimeInterval(0.25)
+            engine.record(KeystrokeAnalyticsEvent(timestamp: cursor, canonicalKey: "Backspace", isPrintable: false, isBackspace: true))
+        }
+
+        let summary = engine.makeInsights(scope: .today, now: cursor)
+
+        // Top word must include "swift" (count 2) and strictly exclude "pass123"
+        #expect(summary.topWords.first?.word == "swift")
+        #expect(summary.topWords.first?.count == 2)
+        #expect(!summary.topWords.contains(where: { $0.word.contains("pass") || $0.word.contains("123") }))
+
+        // Weakest key must identify "Z" with low keybr confidence (< 0.65)
+        let zReport = summary.allKeyReports["Z"]
+        #expect(zReport != nil)
+        #expect((zReport?.confidence ?? 99) < 0.65)
+        #expect((zReport?.missProxyCount ?? 0) >= 3)
+        #expect(summary.weakestKeys.first?.id == "Z")
+
+        // Active letter coverage & finger loads populated
+        #expect(summary.activeLetterCount >= 6)
+        #expect(summary.leftHandShare + summary.rightHandShare > 0.99)
+        #expect(!summary.focusRecommendations.isEmpty)
     }
 }

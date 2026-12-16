@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Independent, draggable, non-activating floating panel for KeyCastr & Typing Metrics (KPM / WPM).
-/// Completely decoupled from the clock window, with 100% transparent corners outside the capsule shape.
+/// Independent, draggable, non-activating floating panel for KeyCastr, Typing Metrics (KPM / WPM), and subtle Easter Eggs.
+/// Completely decoupled from the clock window, with 100% transparent corners outside the capsule shapes.
 @MainActor
 public final class KeystrokeHUDPanel: NSPanel {
     public init(contentRect: NSRect) {
@@ -30,11 +30,12 @@ public final class KeystrokeHUDPanel: NSPanel {
     public override var canBecomeMain: Bool { false }
 }
 
-/// Standalone floating HUD view displaying KeyCastr keystrokes and/or typing speed (KPM / WPM)
-/// completely separate from the clock. Uses pure capsule geometry with zero clipped rectangular shadows.
+/// Standalone floating HUD view displaying KeyCastr keystrokes, live KPM / WPM, and restrained obsidian Easter Egg toasts.
+/// Uses pure capsule geometry with zero clipped internal shadows so outer corners stay 100% transparent.
 public struct KeystrokeHUDView: View {
     public let settings: ClockSettings
     public let keyMonitor: KeyMonitorService
+    public let easterEggs: EasterEggEngine
     public let actions: ClockWindowActions
     public let horizontalAlignment: HorizontalAlignment
     public let showKeystrokeOnTop: Bool
@@ -42,12 +43,14 @@ public struct KeystrokeHUDView: View {
     public init(
         settings: ClockSettings,
         keyMonitor: KeyMonitorService,
+        easterEggs: EasterEggEngine,
         actions: ClockWindowActions,
         horizontalAlignment: HorizontalAlignment,
         showKeystrokeOnTop: Bool
     ) {
         self.settings = settings
         self.keyMonitor = keyMonitor
+        self.easterEggs = easterEggs
         self.actions = actions
         self.horizontalAlignment = horizontalAlignment
         self.showKeystrokeOnTop = showKeystrokeOnTop
@@ -57,13 +60,22 @@ public struct KeystrokeHUDView: View {
         let displayState = keyMonitor.displayState
         let showKeyPill = settings.enableKeyCastr && displayState.isVisible && !displayState.text.isEmpty
         let showMetricsPill = settings.showTypingMetrics
+        let activeEgg = (settings.enableEasterEggs && easterEggs.isVisible) ? easterEggs.activeEgg : nil
 
-        let frameAlignment: Alignment = horizontalAlignment == .trailing ? .trailing : .leading
+        let frameAlignment: Alignment = switch (horizontalAlignment == .trailing, showKeystrokeOnTop) {
+        case (true, true): .bottomTrailing
+        case (false, true): .bottomLeading
+        case (true, false): .topTrailing
+        case (false, false): .topLeading
+        }
 
         VStack(alignment: horizontalAlignment, spacing: 8) {
             if showKeystrokeOnTop {
-                if settings.enableKeyCastr {
-                    keystrokeCapsule(displayState: displayState, visible: showKeyPill)
+                if let activeEgg {
+                    easterEggCapsule(activeEgg)
+                }
+                if showKeyPill {
+                    keystrokeCapsule(displayState: displayState)
                 }
                 if showMetricsPill {
                     typingMetricsCapsule
@@ -72,62 +84,106 @@ public struct KeystrokeHUDView: View {
                 if showMetricsPill {
                     typingMetricsCapsule
                 }
-                if settings.enableKeyCastr {
-                    keystrokeCapsule(displayState: displayState, visible: showKeyPill)
+                if showKeyPill {
+                    keystrokeCapsule(displayState: displayState)
+                }
+                if let activeEgg {
+                    easterEggCapsule(activeEgg)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: frameAlignment)
         .background(Color.clear)
         .opacity(settings.windowOpacity)
+        .animation(.spring(response: 0.36, dampingFraction: 0.84), value: activeEgg?.id)
+        .animation(.easeOut(duration: showKeyPill ? 0.10 : 0.22), value: showKeyPill)
         .contextMenu {
             hudContextMenu
         }
     }
 
-    @ViewBuilder
-    private func keystrokeCapsule(displayState: KeystrokeDisplayState, visible: Bool) -> some View {
+    private func easterEggCapsule(_ egg: EasterEggEvent) -> some View {
         let theme = settings.theme
-        Group {
-            if visible {
-                HStack(spacing: 5) {
-                    Text(displayState.text)
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(theme.primaryInk)
-                        .lineLimit(1)
+        return HStack(spacing: 10) {
+            ZStack {
+                Circle()
+                    .fill(theme.accentColor.opacity(0.18))
+                    .frame(width: 26, height: 26)
+                Image(systemName: egg.symbolName)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(theme.accentColor)
+            }
 
-                    if displayState.repeatCount > 1 {
-                        Text("×\(displayState.repeatCount)")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(theme.accentColor)
-                    }
-                }
-                .padding(.horizontal, 13)
-                .padding(.vertical, 7)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(theme.backgroundColor)
-                )
-                .overlay(
-                    Capsule(style: .continuous)
-                        .strokeBorder(
-                            displayState.isShortcut
-                                ? theme.accentColor.opacity(0.55)
-                                : theme.bezelBorderColor,
-                            lineWidth: 1.0
-                        )
-                )
-                .clipShape(Capsule(style: .continuous))
-                .transition(.opacity.combined(with: .scale(scale: 0.95)))
-            } else {
-                // Keep layout slot stable without painting any pixels when idle
-                Color.clear
-                    .frame(width: 1, height: 32)
-                    .allowsHitTesting(false)
+            VStack(alignment: .leading, spacing: 1.5) {
+                Text(egg.title)
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(theme.primaryInk)
+                    .lineLimit(1)
+
+                Text(egg.subtitle)
+                    .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(theme.primaryInk.opacity(0.58))
+                    .lineLimit(1)
             }
         }
-        .animation(.easeOut(duration: visible ? 0.10 : 0.22), value: visible)
+        .padding(.leading, 9)
+        .padding(.trailing, 14)
+        .padding(.vertical, 8)
+        .background(
+            Capsule(style: .continuous)
+                .fill(theme.backgroundColor)
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            theme.accentColor.opacity(0.68),
+                            theme.bezelBorderColor,
+                            theme.accentColor.opacity(0.28)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.1
+                )
+        )
+        .clipShape(Capsule(style: .continuous))
+        .transition(.opacity.combined(with: .scale(scale: 0.94)))
+    }
+
+    private func keystrokeCapsule(displayState: KeystrokeDisplayState) -> some View {
+        let theme = settings.theme
+        return HStack(spacing: 5) {
+            Text(displayState.text)
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(theme.primaryInk)
+                .lineLimit(1)
+
+            if displayState.repeatCount > 1 {
+                Text("×\(displayState.repeatCount)")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(theme.accentColor)
+            }
+        }
+        .padding(.horizontal, 13)
+        .padding(.vertical, 7)
+        .background(
+            Capsule(style: .continuous)
+                .fill(theme.backgroundColor)
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    displayState.isShortcut
+                        ? theme.accentColor.opacity(0.55)
+                        : theme.bezelBorderColor,
+                    lineWidth: 1.0
+                )
+        )
+        .clipShape(Capsule(style: .continuous))
+        .transition(.opacity.combined(with: .scale(scale: 0.95)))
     }
 
     private var typingMetricsCapsule: some View {
@@ -177,11 +233,20 @@ public struct KeystrokeHUDView: View {
         )
         .clipShape(Capsule(style: .continuous))
         .contentShape(Capsule(style: .continuous))
+        .onTapGesture(count: 2) {
+            actions.onOpenTypingInsights()
+        }
         .animation(.easeInOut(duration: 0.2), value: metrics.currentKPM)
     }
 
     @ViewBuilder
     private var hudContextMenu: some View {
+        Button {
+            actions.onOpenTypingInsights()
+        } label: {
+            Label("查看打字数据可视化...", systemImage: "chart.bar.xaxis")
+        }
+
         Button {
             actions.onOpenSettings()
         } label: {
@@ -234,13 +299,20 @@ public struct KeystrokeHUDView: View {
             Text("显示打字速率（KPM / WPM）")
         }
 
+        Toggle(isOn: Binding(
+            get: { settings.enableEasterEggs },
+            set: { _ in actions.onToggleEasterEggs() }
+        )) {
+            Text("速度与时刻惊喜彩蛋")
+        }
+
         Button("重置今日打字统计") {
             actions.onResetTypingMetrics()
         }
 
-        if !keyMonitor.isAccessibilityGranted {
+        if !keyMonitor.isGlobalCaptureReady {
             Divider()
-            Button("授权辅助功能权限...") {
+            Button("授权辅助功能 / 输入监控权限...") {
                 actions.onRequestAccessibility()
             }
         }

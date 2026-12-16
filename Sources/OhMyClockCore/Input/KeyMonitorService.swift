@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -55,26 +56,76 @@ public final class KeystrokeDisplayState {
     }
 }
 
-/// Native macOS global + local keyboard monitor with Accessibility permission management and Secure Input protection.
+/// Bridge box owned by `KeyMonitorService` for the C `CGEventTapCallBack` on the main RunLoop.
+private final class EventTapBridge: @unchecked Sendable {
+    var eventTap: CFMachPort?
+    var onKeyDown: (@MainActor (KeyEventInput) -> Void)?
+}
+
+private func ohMyClockEventTapCallback(
+    proxy: CGEventTapProxy,
+    type: CGEventType,
+    event: CGEvent,
+    userInfo: UnsafeMutableRawPointer?
+) -> Unmanaged<CGEvent>? {
+    guard let userInfo else {
+        return Unmanaged.passUnretained(event)
+    }
+
+    let bridge = Unmanaged<EventTapBridge>.fromOpaque(userInfo).takeUnretainedValue()
+
+    if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+        if let tap = bridge.eventTap {
+            CGEvent.tapEnable(tap: tap, enable: true)
+        }
+        return Unmanaged.passUnretained(event)
+    }
+
+    if type == .keyDown, let nsEvent = NSEvent(cgEvent: event) {
+        let input = KeyEventInput(nsEvent: nsEvent)
+        if let handler = bridge.onKeyDown {
+            MainActor.assumeIsolated {
+                handler(input)
+            }
+        }
+    }
+
+    return Unmanaged.passUnretained(event)
+}
+
+/// Native macOS global keyboard monitor built on `CGEventTap` (same native mechanism as KeyCastr)
+/// with Accessibility + Input Monitoring verification and `IsSecureEventInputEnabled()` password protection.
 @MainActor
 @Observable
 public final class KeyMonitorService {
     public let metrics: TypingMetricsEngine
     public let displayState: KeystrokeDisplayState
 
+    /// True when macOS Accessibility or Input Monitoring has allowed an active global CGEventTap.
     public private(set) var isAccessibilityGranted: Bool = false
+    public private(set) var isInputMonitoringGranted: Bool = false
+    public private(set) var isEventTapActive: Bool = false
     public private(set) var isMonitoring: Bool = false
 
-    private var globalMonitor: Any?
+    private var eventTap: CFMachPort?
+    private var runLoopSource: CFRunLoopSource?
+    private var tapBridge: EventTapBridge?
     private var localMonitor: Any?
     private var fadeTask: Task<Void, Never>?
-    private var decayTimer: Timer?
+    private var pollTimer: Timer?
+    private var fastPollTimer: Timer?
 
     private var keyCastrEnabled: Bool = false
     private var keyCastrMode: KeyCastrMode = .shortcutsOnly
     private var metricsEnabled: Bool = false
 
     public var onDisplayStateChanged: (() -> Void)?
+    public var onKeystrokeRecorded: ((Int, Int, Bool) -> Void)?
+
+    /// Overall global capture readiness: true as soon as our native CGEventTap is live.
+    public var isGlobalCaptureReady: Bool {
+        isEventTapActive
+    }
 
     public init(
         metrics: TypingMetricsEngine = TypingMetricsEngine(),
@@ -83,6 +134,7 @@ public final class KeyMonitorService {
         self.metrics = metrics
         self.displayState = displayState
         self.isAccessibilityGranted = Self.checkAccessibilityTrusted(prompt: false)
+        self.isInputMonitoringGranted = CGPreflightListenEventAccess()
     }
 
     /// Checks whether macOS Accessibility permission has been granted.
@@ -92,30 +144,61 @@ public final class KeyMonitorService {
         return AXIsProcessTrustedWithOptions(options)
     }
 
-    /// Prompts macOS Accessibility permission dialog and opens System Settings if needed.
+    /// Requests macOS Accessibility & Input Monitoring permissions and opens the matching System Settings pane.
     public func requestAccessibilityPermission() {
-        let trusted = Self.checkAccessibilityTrusted(prompt: true)
-        isAccessibilityGranted = trusted
-        if !trusted,
-           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
+        let axTrusted = Self.checkAccessibilityTrusted(prompt: true)
+        let listenGranted = CGPreflightListenEventAccess() || CGRequestListenEventAccess()
+
+        isAccessibilityGranted = axTrusted
+        isInputMonitoringGranted = listenGranted
+
+        if !axTrusted {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                NSWorkspace.shared.open(url)
+            }
+        } else if !listenGranted {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
+                NSWorkspace.shared.open(url)
+            }
         }
+
         reconcileMonitoring()
     }
 
-    /// Re-checks Accessibility trust state (e.g. after the user enables it in System Settings).
-    public func refreshPermissionStatus() {
-        let trusted = Self.checkAccessibilityTrusted(prompt: false)
-        if trusted != isAccessibilityGranted {
-            isAccessibilityGranted = trusted
-            if trusted && (keyCastrEnabled || metricsEnabled) {
-                // Re-register global monitor so macOS immediately begins delivering key events.
-                if let globalMonitor {
-                    NSEvent.removeMonitor(globalMonitor)
-                    self.globalMonitor = nil
-                }
+    /// Opens the macOS Input Monitoring privacy settings directly.
+    public func openInputMonitoringSettings() {
+        _ = CGRequestListenEventAccess()
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
+            NSWorkspace.shared.open(url)
+        }
+        refreshPermissionStatus()
+    }
+
+    /// Enables snappy 0.45s permission detection while the guided onboarding card is open.
+    public func setHighFrequencyPermissionPolling(_ enabled: Bool) {
+        fastPollTimer?.invalidate()
+        fastPollTimer = nil
+        guard enabled else { return }
+
+        let timer = Timer(timeInterval: 0.45, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshPermissionStatus()
             }
-            reconcileMonitoring()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        fastPollTimer = timer
+    }
+
+    /// Re-checks Accessibility and Input Monitoring trust and attaches the CGEventTap as soon as permitted.
+    public func refreshPermissionStatus() {
+        isAccessibilityGranted = Self.checkAccessibilityTrusted(prompt: false)
+        isInputMonitoringGranted = CGPreflightListenEventAccess()
+
+        let shouldMonitor = keyCastrEnabled || metricsEnabled
+        if shouldMonitor && eventTap == nil {
+            installEventTapIfPossible()
+        } else if let eventTap {
+            isEventTapActive = CGEvent.tapIsEnabled(tap: eventTap)
         }
     }
 
@@ -143,6 +226,7 @@ public final class KeyMonitorService {
         fadeTask?.cancel()
         fadeTask = nil
         displayState.hide()
+        metrics.saveNow()
     }
 
     // MARK: - Monitor Lifecycle
@@ -150,6 +234,7 @@ public final class KeyMonitorService {
     private func reconcileMonitoring() {
         let shouldMonitor = keyCastrEnabled || metricsEnabled
         isAccessibilityGranted = Self.checkAccessibilityTrusted(prompt: false)
+        isInputMonitoringGranted = CGPreflightListenEventAccess()
 
         if shouldMonitor {
             startMonitorsIfNeeded()
@@ -159,26 +244,23 @@ public final class KeyMonitorService {
     }
 
     private func startMonitorsIfNeeded() {
-        if globalMonitor == nil {
-            globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
-                let input = KeyEventInput(nsEvent: event)
-                Task { @MainActor [weak self] in
-                    self?.handleKeyDown(input)
-                }
-            }
+        if eventTap == nil {
+            installEventTapIfPossible()
         }
 
+        // Fallback local monitor captures keystrokes inside ohmyclock windows when global tap isn't active yet
         if localMonitor == nil {
             localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
                 let input = KeyEventInput(nsEvent: event)
                 Task { @MainActor [weak self] in
-                    self?.handleKeyDown(input)
+                    guard let self, !self.isEventTapActive else { return }
+                    self.handleKeyDown(input)
                 }
                 return event
             }
         }
 
-        if decayTimer == nil {
+        if pollTimer == nil {
             let timer = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
@@ -189,23 +271,76 @@ public final class KeyMonitorService {
                 }
             }
             RunLoop.main.add(timer, forMode: .common)
-            decayTimer = timer
+            pollTimer = timer
         }
 
         isMonitoring = true
     }
 
-    private func stopMonitors() {
-        if let globalMonitor {
-            NSEvent.removeMonitor(globalMonitor)
-            self.globalMonitor = nil
+    private func installEventTapIfPossible() {
+        let bridge = EventTapBridge()
+        bridge.onKeyDown = { [weak self] input in
+            self?.handleKeyDown(input)
         }
+
+        let eventMask = CGEventMask(1 << CGEventType.keyDown.rawValue)
+        let userInfo = Unmanaged.passUnretained(bridge).toOpaque()
+
+        // Try `.defaultTap` first (authorized by Accessibility alone on macOS 14–26),
+        // then fall back to `.listenOnly` (authorized by Input Monitoring).
+        let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: eventMask,
+            callback: ohMyClockEventTapCallback,
+            userInfo: userInfo
+        ) ?? CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .listenOnly,
+            eventsOfInterest: eventMask,
+            callback: ohMyClockEventTapCallback,
+            userInfo: userInfo
+        )
+
+        guard let tap else {
+            isEventTapActive = false
+            return
+        }
+
+        bridge.eventTap = tap
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+
+        self.tapBridge = bridge
+        self.eventTap = tap
+        self.runLoopSource = source
+        self.isEventTapActive = true
+    }
+
+    private func stopMonitors() {
+        if let runLoopSource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+            self.runLoopSource = nil
+        }
+        if let eventTap {
+            CGEvent.tapEnable(tap: eventTap, enable: false)
+            CFMachPortInvalidate(eventTap)
+            self.eventTap = nil
+        }
+        tapBridge = nil
+        isEventTapActive = false
+
         if let localMonitor {
             NSEvent.removeMonitor(localMonitor)
             self.localMonitor = nil
         }
-        decayTimer?.invalidate()
-        decayTimer = nil
+        pollTimer?.invalidate()
+        pollTimer = nil
+        fastPollTimer?.invalidate()
+        fastPollTimer = nil
         isMonitoring = false
     }
 
@@ -218,7 +353,15 @@ public final class KeyMonitorService {
         let now = Date()
 
         if metricsEnabled && !input.isRepeat {
-            metrics.recordKeystroke(at: now)
+            let frontApp = NSWorkspace.shared.frontmostApplication
+            let analyticsEvent = KeystrokeAnalyticsEvent.from(
+                input: input,
+                timestamp: now,
+                appBundleID: frontApp?.bundleIdentifier,
+                appName: frontApp?.localizedName
+            )
+            metrics.record(analyticsEvent)
+            onKeystrokeRecorded?(metrics.currentKPM, metrics.todayKeystrokes, metrics.isActivelyTyping)
         }
 
         if keyCastrEnabled, let formatted = KeystrokeFormatter.format(input, mode: keyCastrMode) {

@@ -55,9 +55,9 @@ cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>1.1.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
@@ -70,8 +70,14 @@ cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
 </plist>
 PLIST
 
+SIGNING_IDENTITY="${SIGNING_IDENTITY:--}"
 if command -v codesign >/dev/null 2>&1; then
-  codesign --force --deep --sign - "$BUNDLE_DIR" >/dev/null 2>&1 || true
+  if [[ "$SIGNING_IDENTITY" == "-" ]]; then
+    codesign --force --deep --sign - "$BUNDLE_DIR" >/dev/null 2>&1 || true
+  else
+    echo "Signing with identity: ${SIGNING_IDENTITY}"
+    codesign --force --deep --options runtime --sign "$SIGNING_IDENTITY" "$BUNDLE_DIR"
+  fi
 fi
 
 touch "$BUNDLE_DIR"

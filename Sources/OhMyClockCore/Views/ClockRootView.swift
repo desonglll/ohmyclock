@@ -20,8 +20,15 @@ public struct ClockWindowActions {
     public let onToggleKeyCastr: () -> Void
     public let onSelectKeyCastrMode: (KeyCastrMode) -> Void
     public let onToggleTypingMetrics: () -> Void
+    public let onToggleEasterEggs: () -> Void
+    public let onPreviewEasterEgg: () -> Void
     public let onResetTypingMetrics: () -> Void
     public let onRequestAccessibility: () -> Void
+    public let onExportJSON: () -> Void
+    public let onExportCSV: () -> Void
+    public let onImportData: () -> Void
+    public let onOpenDataFolder: () -> Void
+    public let onOpenTypingInsights: () -> Void
     public let onOpenSettings: () -> Void
     public let onHideClock: () -> Void
     public let onQuit: () -> Void
@@ -44,8 +51,15 @@ public struct ClockWindowActions {
         onToggleKeyCastr: @escaping () -> Void,
         onSelectKeyCastrMode: @escaping (KeyCastrMode) -> Void,
         onToggleTypingMetrics: @escaping () -> Void,
+        onToggleEasterEggs: @escaping () -> Void,
+        onPreviewEasterEgg: @escaping () -> Void,
         onResetTypingMetrics: @escaping () -> Void,
         onRequestAccessibility: @escaping () -> Void,
+        onExportJSON: @escaping () -> Void,
+        onExportCSV: @escaping () -> Void,
+        onImportData: @escaping () -> Void,
+        onOpenDataFolder: @escaping () -> Void,
+        onOpenTypingInsights: @escaping () -> Void,
         onOpenSettings: @escaping () -> Void,
         onHideClock: @escaping () -> Void,
         onQuit: @escaping () -> Void
@@ -67,8 +81,15 @@ public struct ClockWindowActions {
         self.onToggleKeyCastr = onToggleKeyCastr
         self.onSelectKeyCastrMode = onSelectKeyCastrMode
         self.onToggleTypingMetrics = onToggleTypingMetrics
+        self.onToggleEasterEggs = onToggleEasterEggs
+        self.onPreviewEasterEgg = onPreviewEasterEgg
         self.onResetTypingMetrics = onResetTypingMetrics
         self.onRequestAccessibility = onRequestAccessibility
+        self.onExportJSON = onExportJSON
+        self.onExportCSV = onExportCSV
+        self.onImportData = onImportData
+        self.onOpenDataFolder = onOpenDataFolder
+        self.onOpenTypingInsights = onOpenTypingInsights
         self.onOpenSettings = onOpenSettings
         self.onHideClock = onHideClock
         self.onQuit = onQuit
@@ -164,6 +185,12 @@ public struct ClockRootView: View {
             actions.onOpenSettings()
         } label: {
             Label("偏好设置（尺寸 / 显示 / 按键）...", systemImage: "slider.horizontal.3")
+        }
+
+        Button {
+            actions.onOpenTypingInsights()
+        } label: {
+            Label("打字数据可视化...", systemImage: "chart.bar.xaxis")
         }
 
         Button {
@@ -278,9 +305,9 @@ public struct ClockRootView: View {
                 }
             }
 
-            if !keyMonitor.isAccessibilityGranted {
+            if !keyMonitor.isGlobalCaptureReady {
                 Divider()
-                Button("授权辅助功能权限以启用全局监听...") {
+                Button("授权辅助功能 / 输入监控权限...") {
                     actions.onRequestAccessibility()
                 }
             }

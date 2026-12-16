@@ -60,11 +60,21 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 
 ### Decoupled Native KeyCastr & Typing Speed (KPM / WPM)
 - **Completely Separate Floating Window**: Runs independently from the clock (defaults to Bottom-Left while the clock sits at Top-Right), freely draggable anywhere with its own corner docking.
+- **Native `CGEventTap` Engine**: Powered by macOS `CGEvent.tapCreate` (supporting both **Accessibility** and **Input Monitoring** seamlessly), with a calm **guided onboarding card** that visually shows the exact System Settings switch, slides gracefully aside so nothing overlaps, and auto-detects authorization in 0.45s without restarting.
 - **Native macOS Keystroke Visualization**:
   - **Shortcuts Only** *(default)* — quietly surfaces modifier chords like `⇧⌘P` or `⌃⌥␣` and stays completely invisible during normal typing.
   - **All Keys** — merges rapid typing into a single sleek obsidian capsule and collapses repeated keys into `×N`, fading out automatically after idle.
 - **Live Typing Speed Telemetry**: Rolling-window **KPM** (Keys Per Minute / typing RPM), **WPM**, daily peak, and daily keystroke counter.
-- **Privacy by Design**: Automatically pauses via macOS `IsSecureEventInputEnabled()` whenever you are inside a password or secure input field. Only timestamps are counted in memory — keystrokes are **never** logged or written to disk.
+- **Restrained Obsidian Easter Eggs**: Subtle, non-intrusive surprise capsules for sustained speed breakthroughs (`180+ / 260+ / 340+ KPM`), daily milestones (`1,000 / 5,000 / 10,000`), and iconic clock moments (`09:41 Cupertino Time`, `10:24`, `11:11`, `13:37`, `22:22`, `00:00`) — strictly capped to once per day with cooldowns.
+- **Privacy by Design**: Automatically pauses via macOS `IsSecureEventInputEnabled()` whenever you are inside a password or secure input field. Digits, underscores, and raw typed sentences are **never** logged.
+
+### keybr-Inspired Typing Insights Dashboard & Unified Local Storage
+- **Native SwiftUI + Swift Charts Dashboard (`⌘I` or double-click the KPM pill)**:
+  - **Interactive Mac ANSI QWERTY Keyboard**: Switch between **Frequency Heatmap**, **keybr Confidence** (EMA inter-key latency vs. 300ms target), and **Finger Zones**. Click any keycap to inspect hits, smoothed ms latency, confidence %, and assigned finger.
+  - **Strongest & Most-Pressed Keys + Top Words**: Highlights your fastest/most-proficient key, most-pressed key, active keyboard coverage (`X / 26` letters), and top privacy-filtered alphabetic words.
+  - **Typing Profile & Rhythm**: Left/Right hand balance, 8-finger workload distribution, row breakdown, 24-hour typing rhythm bar chart, top apps, and top shortcuts.
+  - **keybr Optimization Coaching**: Automatically detects your slowest / most error-prone bottleneck keys and generates targeted warm-up words.
+- **Unified Fixed Local Storage**: Every build (Xcode, `swift run`, `build/ohmyclock.app`, or `/Applications/ohmyclock.app`) shares `~/Library/Application Support/ohmyclock/` (`settings.json` + `typing-stats.json`) with one-click **JSON Backup Export**, **Daily CSV Export**, and **Merge / Replace JSON Import**.
 
 ---
 
@@ -73,7 +83,7 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 ### Option 1: Download Prebuilt App (Recommended)
 
 Grab the latest `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
-1. Open `ohmyclock-v1.0.0-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.0.0-macos-arm64.zip`).
+1. Open `ohmyclock-v1.1.0-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.1.0-macos-arm64.zip`).
 2. Since the release is ad-hoc signed (no paid Apple Developer notarization yet), if macOS Gatekeeper prompts on first launch, run:
    ```bash
    xattr -cr /Applications/ohmyclock.app
@@ -108,10 +118,11 @@ macOS requires **Accessibility** permission to monitor global keyboard events ac
 | Action | Behavior |
 | :--- | :--- |
 | **Double-click clock** | Toggle between Rectangular Digital & Circular Analog |
+| **Double-click KPM HUD** | Open the **Typing Insights Dashboard** (`⌘I`) |
 | **Hover over clock** | Reveal minimal hover pill (Style, Pin, direct 2×2 Corner Grid, Preferences) |
 | **Drag clock / HUD** | Reposition freely; magnetically snaps when released near any screen corner |
-| **Right-click clock or HUD** | Quick context menu for themes, precision, date/weekday, corners, KeyCastr & KPM |
-| **Menu Bar icon (`⌘,`)** | Show/hide clock, open Preferences, or quit (`⌘Q`) without Dock clutter |
+| **Right-click clock or HUD** | Quick context menu for themes, precision, date/weekday, corners, insights, KeyCastr & KPM |
+| **Menu Bar icon (`⌘,` / `⌘I`)** | Show/hide clock, open Typing Insights, open Preferences, export/import data, or quit (`⌘Q`) |
 
 ---
 
@@ -136,25 +147,32 @@ ohmyclock/
 │   │   └── OhMyClockApp.swift                  # @main entry, AppDelegate & MenuBarExtra
 │   └── OhMyClockCore/
 │       ├── Input/
-│       │   ├── KeyMonitorService.swift         # Global/local NSEvent monitor + Secure Input guard
-│       │   ├── KeystrokeFormatter.swift        # Native Apple modifier glyph formatting
-│       │   └── TypingMetricsEngine.swift       # Rolling-window KPM / WPM telemetry engine
+│       │   ├── EasterEggEngine.swift           # Speed tiers, milestones & iconic time Easter Eggs
+│       │   ├── KeyboardLayoutModel.swift       # Mac QWERTY geometry, finger zones & keybr analyzer
+│       │   ├── KeyMonitorService.swift         # Native CGEventTap + Secure Input guard
+│       │   ├── KeystrokeFormatter.swift        # Native Apple modifier glyph & heatmap key formatting
+│       │   └── TypingMetricsEngine.swift       # Rolling KPM/WPM, EMA latency & word analytics
 │       ├── Models/
-│       │   ├── ClockSettings.swift             # @Observable persisted state (UserDefaults)
+│       │   ├── ClockSettings.swift             # @Observable unified JSON settings state
 │       │   ├── ClockStyle.swift                # Digital/Analog modes & continuous scale geometry
 │       │   ├── ClockTheme.swift                # StandBy color palettes
 │       │   ├── ScreenCorner.swift              # Corner framing & magnetic snap math
 │       │   └── TimeSnapshot.swift              # Deterministic time, date & analog hand math
+│       ├── Storage/
+│       │   ├── AppStoragePaths.swift           # Unified ~/Library/Application Support/ohmyclock/
+│       │   └── TypingAnalyticsModels.swift     # Visualization-ready JSON/CSV schemas & merge logic
 │       ├── Views/
 │       │   ├── AnalogClockView.swift           # Canvas-rendered circular StandBy timepiece
 │       │   ├── DigitalClockView.swift          # StandBy rounded heavy digital timepiece
 │       │   ├── ClockRootView.swift             # Shape masking, hover overlay & context menu
 │       │   ├── HoverControlOverlay.swift       # Micro hover bar with direct 2×2 corner picker
-│       │   ├── KeystrokeHUDView.swift          # Independent transparent-corner KeyCastr & KPM HUD
+│       │   ├── KeystrokeHUDView.swift          # Independent KeyCastr, KPM & Easter Egg HUD
+│       │   ├── PermissionOnboardingView.swift  # Guided Accessibility onboarding card
+│       │   ├── TypingInsightsView.swift        # Native Swift Charts & QWERTY heatmap dashboard
 │       │   ├── ClockSettingsView.swift         # Native macOS Preferences window
 │       │   └── MenuBarMenuView.swift           # Native MenuBarExtra controls
 │       └── Window/
-│           └── ClockWindowController.swift     # Dual independent NSPanel window coordinator
+│           └── ClockWindowController.swift     # Dual floating panels, onboarding & dashboard coordinator
 └── Tests/
     └── ohmyclockTests/
         └── ClockTests.swift                    # Swift Testing unit suite

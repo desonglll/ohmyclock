@@ -24,6 +24,11 @@ public struct MenuBarMenuView: View {
             onToggleVisibility()
         }
 
+        Button("打字数据可视化...") {
+            actions.onOpenTypingInsights()
+        }
+        .keyboardShortcut("i")
+
         Button("偏好设置...") {
             actions.onOpenSettings()
         }
@@ -112,6 +117,17 @@ public struct MenuBarMenuView: View {
                 set: { _ in actions.onToggleTypingMetrics() }
             ))
 
+            Toggle("速度与时刻惊喜彩蛋", isOn: Binding(
+                get: { settings.enableEasterEggs },
+                set: { _ in actions.onToggleEasterEggs() }
+            ))
+
+            if settings.enableEasterEggs {
+                Button("预览惊喜彩蛋") {
+                    actions.onPreviewEasterEgg()
+                }
+            }
+
             Menu("悬浮窗停靠角落") {
                 ForEach(ScreenCorner.allCases) { corner in
                     Button {
@@ -126,16 +142,34 @@ public struct MenuBarMenuView: View {
                 }
             }
 
-            Text("今日：\(keyMonitor.metrics.todayKeystrokes) 次 · 峰值 \(keyMonitor.metrics.peakKPM) KPM")
+            Text("今日：\(keyMonitor.metrics.todayKeystrokes) 次 · 累计 \(keyMonitor.metrics.lifetimeKeystrokes) 次")
                 .foregroundStyle(.secondary)
 
             Button("重置今日统计") {
                 actions.onResetTypingMetrics()
             }
 
-            if !keyMonitor.isAccessibilityGranted {
+            Divider()
+
+            Button("导出完整数据 (JSON)...") {
+                actions.onExportJSON()
+            }
+
+            Button("导出每日统计 (CSV)...") {
+                actions.onExportCSV()
+            }
+
+            Button("导入数据 (JSON)...") {
+                actions.onImportData()
+            }
+
+            Button("打开本地数据目录") {
+                actions.onOpenDataFolder()
+            }
+
+            if !keyMonitor.isGlobalCaptureReady {
                 Divider()
-                Button("授权辅助功能权限...") {
+                Button("授权辅助功能 / 输入监控权限...") {
                     actions.onRequestAccessibility()
                 }
             }

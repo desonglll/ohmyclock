@@ -2,11 +2,12 @@ import CoreGraphics
 import Foundation
 import Observation
 
-/// Central persisted preferences for the focused clock window and the independent KeyCastr / typing HUD window.
+/// Central persisted preferences stored in `~/Library/Application Support/ohmyclock/settings.json`
+/// so debug builds, Xcode runs, and installed `/Applications/ohmyclock.app` share one unified source of truth.
 @MainActor
 @Observable
 public final class ClockSettings {
-    private enum Keys {
+    private enum LegacyKeys {
         static let style = "ohmyclock.style"
         static let size = "ohmyclock.size"
         static let clockScale = "ohmyclock.clockScale"
@@ -32,10 +33,11 @@ public final class ClockSettings {
         static let hudHasCustomOrigin = "ohmyclock.hudHasCustomOrigin"
     }
 
-    private let defaults: UserDefaults
+    public let storagePaths: AppStoragePaths
+    private var isSuppressingPersist = false
 
     public var style: ClockStyle {
-        didSet { defaults.set(style.rawValue, forKey: Keys.style) }
+        didSet { persist() }
     }
 
     /// Continuous size multiplier in `[ClockSize.minScale, ClockSize.maxScale]`.
@@ -46,122 +48,96 @@ public final class ClockSettings {
                 clockScale = clamped
                 return
             }
-            defaults.set(clockScale, forKey: Keys.clockScale)
-            if let preset = ClockSize.matchingPreset(for: clockScale) {
-                defaults.set(preset.rawValue, forKey: Keys.size)
-            }
+            persist()
         }
     }
 
     /// Convenience preset projection over `clockScale`.
     public var size: ClockSize {
         get { ClockSize.matchingPreset(for: clockScale) ?? .standard }
-        set {
-            clockScale = newValue.scaleValue
-            defaults.set(newValue.rawValue, forKey: Keys.size)
-        }
+        set { clockScale = newValue.scaleValue }
     }
 
     public var theme: ClockTheme {
-        didSet { defaults.set(theme.rawValue, forKey: Keys.theme) }
+        didSet { persist() }
     }
 
     public var isAlwaysOnTop: Bool {
-        didSet { defaults.set(isAlwaysOnTop, forKey: Keys.isAlwaysOnTop) }
+        didSet { persist() }
     }
 
     public var dockedCorner: ScreenCorner? {
-        didSet {
-            if let corner = dockedCorner {
-                defaults.set(corner.rawValue, forKey: Keys.dockedCorner)
-                defaults.set(false, forKey: Keys.hasCustomOrigin)
-            } else {
-                defaults.removeObject(forKey: Keys.dockedCorner)
-            }
-        }
+        didSet { persist() }
     }
 
     public var customOrigin: CGPoint? {
-        didSet {
-            if let point = customOrigin {
-                defaults.set(Double(point.x), forKey: Keys.customOriginX)
-                defaults.set(Double(point.y), forKey: Keys.customOriginY)
-                defaults.set(true, forKey: Keys.hasCustomOrigin)
-            } else {
-                defaults.set(false, forKey: Keys.hasCustomOrigin)
-            }
-        }
+        didSet { persist() }
     }
 
     public var uses24HourFormat: Bool {
-        didSet { defaults.set(uses24HourFormat, forKey: Keys.uses24HourFormat) }
+        didSet { persist() }
     }
 
     /// Controls seconds precision: `HH:MM:SS` in digital mode and second hand visibility in analog mode.
     public var showSeconds: Bool {
-        didSet { defaults.set(showSeconds, forKey: Keys.showSeconds) }
+        didSet { persist() }
     }
 
     /// Displays the calendar date (e.g. `12月15日` / `12/15`).
     public var showDate: Bool {
-        didSet { defaults.set(showDate, forKey: Keys.showDate) }
+        didSet { persist() }
     }
 
     /// Displays the weekday label (e.g. `周二`).
     public var showWeekday: Bool {
-        didSet { defaults.set(showWeekday, forKey: Keys.showWeekday) }
+        didSet { persist() }
     }
 
     public var smoothSecondHand: Bool {
-        didSet { defaults.set(smoothSecondHand, forKey: Keys.smoothSecondHand) }
+        didSet { persist() }
     }
 
     public var windowOpacity: Double {
-        didSet { defaults.set(windowOpacity, forKey: Keys.windowOpacity) }
+        didSet { persist() }
     }
 
     public var isClockVisible: Bool {
-        didSet { defaults.set(isClockVisible, forKey: Keys.isClockVisible) }
+        didSet { persist() }
     }
 
     /// Native macOS KeyCastr-style ephemeral keystroke overlay in its own floating window.
     public var enableKeyCastr: Bool {
-        didSet { defaults.set(enableKeyCastr, forKey: Keys.enableKeyCastr) }
+        didSet { persist() }
     }
 
     /// Controls whether KeyCastr displays shortcuts only or all keystrokes.
     public var keyCastrMode: KeyCastrMode {
-        didSet { defaults.set(keyCastrMode.rawValue, forKey: Keys.keyCastrMode) }
+        didSet { persist() }
     }
 
     /// Shows typing speed (KPM / WPM) inside the independent floating overlay window (never inside the clock).
     public var showTypingMetrics: Bool {
-        didSet { defaults.set(showTypingMetrics, forKey: Keys.showTypingMetrics) }
+        didSet { persist() }
     }
 
     /// Independent screen corner for the standalone KeyCastr / typing metrics floating window.
     public var hudCorner: ScreenCorner? {
-        didSet {
-            if let corner = hudCorner {
-                defaults.set(corner.rawValue, forKey: Keys.hudCorner)
-                defaults.set(false, forKey: Keys.hudHasCustomOrigin)
-            } else {
-                defaults.removeObject(forKey: Keys.hudCorner)
-            }
-        }
+        didSet { persist() }
     }
 
     /// Independent custom screen origin when the user drags the floating HUD freely.
     public var hudCustomOrigin: CGPoint? {
-        didSet {
-            if let point = hudCustomOrigin {
-                defaults.set(Double(point.x), forKey: Keys.hudCustomOriginX)
-                defaults.set(Double(point.y), forKey: Keys.hudCustomOriginY)
-                defaults.set(true, forKey: Keys.hudHasCustomOrigin)
-            } else {
-                defaults.set(false, forKey: Keys.hudHasCustomOrigin)
-            }
-        }
+        didSet { persist() }
+    }
+
+    /// Tracks whether the user has already completed or dismissed the guided Accessibility onboarding.
+    public var hasCompletedPermissionOnboarding: Bool {
+        didSet { persist() }
+    }
+
+    /// Enables subtle, restrained typing speed, milestone, and iconic clock moment Easter Eggs.
+    public var enableEasterEggs: Bool {
+        didSet { persist() }
     }
 
     public var hasMetadataLine: Bool {
@@ -177,8 +153,12 @@ public final class ClockSettings {
         )
     }
 
-    /// Compact size for the independent KeyCastr / typing metrics floating window.
+    /// Compact size for the independent KeyCastr / typing metrics / Easter Egg floating window.
     public var currentHUDWindowSize: CGSize {
+        let width: CGFloat = 276
+        if enableEasterEggs {
+            return CGSize(width: width, height: 144)
+        }
         switch (enableKeyCastr, showTypingMetrics) {
         case (true, true):
             return CGSize(width: 248, height: 84)
@@ -199,130 +179,119 @@ public final class ClockSettings {
         "\(Int(round(clockScale * 100)))%"
     }
 
-    public init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
+    public init(
+        storagePaths: AppStoragePaths = .standard,
+        legacyDefaults: UserDefaults? = .standard
+    ) {
+        self.storagePaths = storagePaths
 
-        if let rawStyle = defaults.string(forKey: Keys.style),
-           let parsed = ClockStyle(rawValue: rawStyle) {
-            self.style = parsed
+        let initialSnapshot: ClockSettingsSnapshot
+        let needsInitialPersist: Bool
+
+        if let loaded = Self.loadSnapshot(from: storagePaths.settingsFileURL) {
+            initialSnapshot = loaded
+            needsInitialPersist = false
+        } else if let legacyDefaults, let migrated = Self.migrateFromLegacyDefaults(legacyDefaults) {
+            initialSnapshot = migrated
+            needsInitialPersist = true
         } else {
-            self.style = .digital
+            initialSnapshot = ClockSettingsSnapshot()
+            needsInitialPersist = true
         }
 
-        if defaults.object(forKey: Keys.clockScale) != nil {
-            self.clockScale = ClockSize.clampScale(defaults.double(forKey: Keys.clockScale))
-        } else if let rawSize = defaults.string(forKey: Keys.size),
-                  let parsed = ClockSize(rawValue: rawSize) {
-            self.clockScale = parsed.scaleValue
+        self.style = initialSnapshot.style
+        self.clockScale = ClockSize.clampScale(initialSnapshot.clockScale)
+        self.theme = initialSnapshot.theme
+        self.isAlwaysOnTop = initialSnapshot.isAlwaysOnTop
+        self.dockedCorner = initialSnapshot.dockedCorner
+        if let x = initialSnapshot.customOriginX, let y = initialSnapshot.customOriginY, initialSnapshot.dockedCorner == nil {
+            self.customOrigin = CGPoint(x: x, y: y)
         } else {
-            self.clockScale = ClockSize.standard.scaleValue
-        }
-
-        if let rawTheme = defaults.string(forKey: Keys.theme),
-           let parsed = ClockTheme(rawValue: rawTheme) {
-            self.theme = parsed
-        } else {
-            self.theme = .standByClassic
-        }
-
-        if defaults.object(forKey: Keys.isAlwaysOnTop) != nil {
-            self.isAlwaysOnTop = defaults.bool(forKey: Keys.isAlwaysOnTop)
-        } else {
-            self.isAlwaysOnTop = true
-        }
-
-        if defaults.bool(forKey: Keys.hasCustomOrigin) {
-            self.dockedCorner = nil
-            self.customOrigin = CGPoint(
-                x: defaults.double(forKey: Keys.customOriginX),
-                y: defaults.double(forKey: Keys.customOriginY)
-            )
-        } else if let rawCorner = defaults.string(forKey: Keys.dockedCorner),
-                  let parsed = ScreenCorner(rawValue: rawCorner) {
-            self.dockedCorner = parsed
-            self.customOrigin = nil
-        } else {
-            self.dockedCorner = .topRight
             self.customOrigin = nil
         }
-
-        if defaults.object(forKey: Keys.uses24HourFormat) != nil {
-            self.uses24HourFormat = defaults.bool(forKey: Keys.uses24HourFormat)
+        self.uses24HourFormat = initialSnapshot.uses24HourFormat
+        self.showSeconds = initialSnapshot.showSeconds
+        self.showDate = initialSnapshot.showDate
+        self.showWeekday = initialSnapshot.showWeekday
+        self.smoothSecondHand = initialSnapshot.smoothSecondHand
+        self.windowOpacity = min(max(initialSnapshot.windowOpacity, 0.5), 1.0)
+        self.isClockVisible = initialSnapshot.isClockVisible
+        self.enableKeyCastr = initialSnapshot.enableKeyCastr
+        self.keyCastrMode = initialSnapshot.keyCastrMode
+        self.showTypingMetrics = initialSnapshot.showTypingMetrics
+        self.hudCorner = initialSnapshot.hudCorner
+        if let x = initialSnapshot.hudCustomOriginX, let y = initialSnapshot.hudCustomOriginY, initialSnapshot.hudCorner == nil {
+            self.hudCustomOrigin = CGPoint(x: x, y: y)
         } else {
-            self.uses24HourFormat = true
-        }
-
-        if defaults.object(forKey: Keys.showSeconds) != nil {
-            self.showSeconds = defaults.bool(forKey: Keys.showSeconds)
-        } else {
-            self.showSeconds = true
-        }
-
-        if defaults.object(forKey: Keys.showDate) != nil {
-            self.showDate = defaults.bool(forKey: Keys.showDate)
-        } else {
-            self.showDate = false
-        }
-
-        if defaults.object(forKey: Keys.showWeekday) != nil {
-            self.showWeekday = defaults.bool(forKey: Keys.showWeekday)
-        } else {
-            self.showWeekday = false
-        }
-
-        if defaults.object(forKey: Keys.smoothSecondHand) != nil {
-            self.smoothSecondHand = defaults.bool(forKey: Keys.smoothSecondHand)
-        } else {
-            self.smoothSecondHand = false
-        }
-
-        if defaults.object(forKey: Keys.windowOpacity) != nil {
-            let stored = defaults.double(forKey: Keys.windowOpacity)
-            self.windowOpacity = min(max(stored, 0.5), 1.0)
-        } else {
-            self.windowOpacity = 1.0
-        }
-
-        if defaults.object(forKey: Keys.isClockVisible) != nil {
-            self.isClockVisible = defaults.bool(forKey: Keys.isClockVisible)
-        } else {
-            self.isClockVisible = true
-        }
-
-        if defaults.object(forKey: Keys.enableKeyCastr) != nil {
-            self.enableKeyCastr = defaults.bool(forKey: Keys.enableKeyCastr)
-        } else {
-            self.enableKeyCastr = true
-        }
-
-        if let rawMode = defaults.string(forKey: Keys.keyCastrMode),
-           let parsed = KeyCastrMode(rawValue: rawMode) {
-            self.keyCastrMode = parsed
-        } else {
-            self.keyCastrMode = .shortcutsOnly
-        }
-
-        if defaults.object(forKey: Keys.showTypingMetrics) != nil {
-            self.showTypingMetrics = defaults.bool(forKey: Keys.showTypingMetrics)
-        } else {
-            self.showTypingMetrics = true
-        }
-
-        if defaults.bool(forKey: Keys.hudHasCustomOrigin) {
-            self.hudCorner = nil
-            self.hudCustomOrigin = CGPoint(
-                x: defaults.double(forKey: Keys.hudCustomOriginX),
-                y: defaults.double(forKey: Keys.hudCustomOriginY)
-            )
-        } else if let rawHUDCorner = defaults.string(forKey: Keys.hudCorner),
-                  let parsed = ScreenCorner(rawValue: rawHUDCorner) {
-            self.hudCorner = parsed
-            self.hudCustomOrigin = nil
-        } else {
-            // Default to bottom-left so it sits completely separate from the top-right clock.
-            self.hudCorner = .bottomLeft
             self.hudCustomOrigin = nil
         }
+        self.hasCompletedPermissionOnboarding = initialSnapshot.hasCompletedPermissionOnboarding
+        self.enableEasterEggs = initialSnapshot.enableEasterEggs
+
+        if needsInitialPersist {
+            persist()
+        }
+    }
+
+    public func makeSnapshot() -> ClockSettingsSnapshot {
+        ClockSettingsSnapshot(
+            style: style,
+            clockScale: clockScale,
+            theme: theme,
+            isAlwaysOnTop: isAlwaysOnTop,
+            dockedCorner: dockedCorner,
+            customOriginX: customOrigin.map { Double($0.x) },
+            customOriginY: customOrigin.map { Double($0.y) },
+            uses24HourFormat: uses24HourFormat,
+            showSeconds: showSeconds,
+            showDate: showDate,
+            showWeekday: showWeekday,
+            smoothSecondHand: smoothSecondHand,
+            windowOpacity: windowOpacity,
+            isClockVisible: isClockVisible,
+            enableKeyCastr: enableKeyCastr,
+            keyCastrMode: keyCastrMode,
+            showTypingMetrics: showTypingMetrics,
+            hudCorner: hudCorner,
+            hudCustomOriginX: hudCustomOrigin.map { Double($0.x) },
+            hudCustomOriginY: hudCustomOrigin.map { Double($0.y) },
+            hasCompletedPermissionOnboarding: hasCompletedPermissionOnboarding,
+            enableEasterEggs: enableEasterEggs
+        )
+    }
+
+    public func applySnapshot(_ snapshot: ClockSettingsSnapshot) {
+        isSuppressingPersist = true
+        style = snapshot.style
+        clockScale = ClockSize.clampScale(snapshot.clockScale)
+        theme = snapshot.theme
+        isAlwaysOnTop = snapshot.isAlwaysOnTop
+        dockedCorner = snapshot.dockedCorner
+        if let x = snapshot.customOriginX, let y = snapshot.customOriginY, snapshot.dockedCorner == nil {
+            customOrigin = CGPoint(x: x, y: y)
+        } else {
+            customOrigin = nil
+        }
+        uses24HourFormat = snapshot.uses24HourFormat
+        showSeconds = snapshot.showSeconds
+        showDate = snapshot.showDate
+        showWeekday = snapshot.showWeekday
+        smoothSecondHand = snapshot.smoothSecondHand
+        windowOpacity = min(max(snapshot.windowOpacity, 0.5), 1.0)
+        isClockVisible = snapshot.isClockVisible
+        enableKeyCastr = snapshot.enableKeyCastr
+        keyCastrMode = snapshot.keyCastrMode
+        showTypingMetrics = snapshot.showTypingMetrics
+        hudCorner = snapshot.hudCorner
+        if let x = snapshot.hudCustomOriginX, let y = snapshot.hudCustomOriginY, snapshot.hudCorner == nil {
+            hudCustomOrigin = CGPoint(x: x, y: y)
+        } else {
+            hudCustomOrigin = nil
+        }
+        hasCompletedPermissionOnboarding = snapshot.hasCompletedPermissionOnboarding
+        enableEasterEggs = snapshot.enableEasterEggs
+        isSuppressingPersist = false
+        persist()
     }
 
     public func toggleStyle() {
@@ -330,12 +299,109 @@ public final class ClockSettings {
     }
 
     public func dock(to corner: ScreenCorner) {
+        isSuppressingPersist = true
         dockedCorner = corner
         customOrigin = nil
+        isSuppressingPersist = false
+        persist()
     }
 
     public func dockHUD(to corner: ScreenCorner) {
+        isSuppressingPersist = true
         hudCorner = corner
         hudCustomOrigin = nil
+        isSuppressingPersist = false
+        persist()
+    }
+
+    public func persist() {
+        guard !isSuppressingPersist else { return }
+        do {
+            try storagePaths.ensureDirectoryExists()
+            let data = try OhMyClockJSONCodec.makeEncoder().encode(makeSnapshot())
+            try data.write(to: storagePaths.settingsFileURL, options: .atomic)
+        } catch {
+            // Best-effort settings save.
+        }
+    }
+
+    private static func loadSnapshot(from url: URL) -> ClockSettingsSnapshot? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? OhMyClockJSONCodec.makeDecoder().decode(ClockSettingsSnapshot.self, from: data)
+    }
+
+    private static func migrateFromLegacyDefaults(_ defaults: UserDefaults) -> ClockSettingsSnapshot? {
+        let sentinelKeys = [
+            LegacyKeys.style,
+            LegacyKeys.clockScale,
+            LegacyKeys.theme,
+            LegacyKeys.dockedCorner,
+            LegacyKeys.showDate,
+            LegacyKeys.showWeekday
+        ]
+        guard sentinelKeys.contains(where: { defaults.object(forKey: $0) != nil }) else {
+            return nil
+        }
+
+        var snapshot = ClockSettingsSnapshot()
+        if let raw = defaults.string(forKey: LegacyKeys.style), let parsed = ClockStyle(rawValue: raw) {
+            snapshot.style = parsed
+        }
+        if defaults.object(forKey: LegacyKeys.clockScale) != nil {
+            snapshot.clockScale = ClockSize.clampScale(defaults.double(forKey: LegacyKeys.clockScale))
+        } else if let raw = defaults.string(forKey: LegacyKeys.size), let parsed = ClockSize(rawValue: raw) {
+            snapshot.clockScale = parsed.scaleValue
+        }
+        if let raw = defaults.string(forKey: LegacyKeys.theme), let parsed = ClockTheme(rawValue: raw) {
+            snapshot.theme = parsed
+        }
+        if defaults.object(forKey: LegacyKeys.isAlwaysOnTop) != nil {
+            snapshot.isAlwaysOnTop = defaults.bool(forKey: LegacyKeys.isAlwaysOnTop)
+        }
+        if defaults.bool(forKey: LegacyKeys.hasCustomOrigin) {
+            snapshot.dockedCorner = nil
+            snapshot.customOriginX = defaults.double(forKey: LegacyKeys.customOriginX)
+            snapshot.customOriginY = defaults.double(forKey: LegacyKeys.customOriginY)
+        } else if let raw = defaults.string(forKey: LegacyKeys.dockedCorner), let parsed = ScreenCorner(rawValue: raw) {
+            snapshot.dockedCorner = parsed
+        }
+        if defaults.object(forKey: LegacyKeys.uses24HourFormat) != nil {
+            snapshot.uses24HourFormat = defaults.bool(forKey: LegacyKeys.uses24HourFormat)
+        }
+        if defaults.object(forKey: LegacyKeys.showSeconds) != nil {
+            snapshot.showSeconds = defaults.bool(forKey: LegacyKeys.showSeconds)
+        }
+        if defaults.object(forKey: LegacyKeys.showDate) != nil {
+            snapshot.showDate = defaults.bool(forKey: LegacyKeys.showDate)
+        }
+        if defaults.object(forKey: LegacyKeys.showWeekday) != nil {
+            snapshot.showWeekday = defaults.bool(forKey: LegacyKeys.showWeekday)
+        }
+        if defaults.object(forKey: LegacyKeys.smoothSecondHand) != nil {
+            snapshot.smoothSecondHand = defaults.bool(forKey: LegacyKeys.smoothSecondHand)
+        }
+        if defaults.object(forKey: LegacyKeys.windowOpacity) != nil {
+            snapshot.windowOpacity = min(max(defaults.double(forKey: LegacyKeys.windowOpacity), 0.5), 1.0)
+        }
+        if defaults.object(forKey: LegacyKeys.isClockVisible) != nil {
+            snapshot.isClockVisible = defaults.bool(forKey: LegacyKeys.isClockVisible)
+        }
+        if defaults.object(forKey: LegacyKeys.enableKeyCastr) != nil {
+            snapshot.enableKeyCastr = defaults.bool(forKey: LegacyKeys.enableKeyCastr)
+        }
+        if let raw = defaults.string(forKey: LegacyKeys.keyCastrMode), let parsed = KeyCastrMode(rawValue: raw) {
+            snapshot.keyCastrMode = parsed
+        }
+        if defaults.object(forKey: LegacyKeys.showTypingMetrics) != nil {
+            snapshot.showTypingMetrics = defaults.bool(forKey: LegacyKeys.showTypingMetrics)
+        }
+        if defaults.bool(forKey: LegacyKeys.hudHasCustomOrigin) {
+            snapshot.hudCorner = nil
+            snapshot.hudCustomOriginX = defaults.double(forKey: LegacyKeys.hudCustomOriginX)
+            snapshot.hudCustomOriginY = defaults.double(forKey: LegacyKeys.hudCustomOriginY)
+        } else if let raw = defaults.string(forKey: LegacyKeys.hudCorner), let parsed = ScreenCorner(rawValue: raw) {
+            snapshot.hudCorner = parsed
+        }
+        return snapshot
     }
 }
