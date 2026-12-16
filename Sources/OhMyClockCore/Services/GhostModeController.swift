@@ -22,7 +22,7 @@ public enum GhostProximityMath {
 
 /// Manages Ghost Proximity Mode for the floating clock panel:
 /// smoothly fades the clock and enables click-through whenever the cursor approaches it,
-/// while holding `⌥ Option` (or actively dragging) cleanly locks Ghost Mode off for smooth repositioning.
+/// while holding `⌥ Option` (or actively dragging) cleanly locks Ghost Mode off — even without Accessibility permission.
 @MainActor
 public final class GhostModeController {
     public private(set) var isGhosting: Bool = false
@@ -32,6 +32,9 @@ public final class GhostModeController {
     private var localMouseMonitor: Any?
     private var globalFlagsMonitor: Any?
     private var localFlagsMonitor: Any?
+    /// Lightweight active-only timer running ONLY while `isGhosting == true` so holding `⌥ Option`
+    /// unlocks Ghost Mode within 75ms even on Macs without Accessibility permission.
+    private var ghostWatchTimer: Timer?
     private weak var targetPanel: NSPanel?
     private var baseOpacity: CGFloat = 1.0
 
@@ -59,6 +62,7 @@ public final class GhostModeController {
     }
 
     public func stop() {
+        stopGhostWatchTimer()
         if let globalMouseMonitor {
             NSEvent.removeMonitor(globalMouseMonitor)
             self.globalMouseMonitor = nil
@@ -110,6 +114,22 @@ public final class GhostModeController {
         }
     }
 
+    private func startGhostWatchTimer() {
+        guard ghostWatchTimer == nil else { return }
+        let timer = Timer(timeInterval: 0.075, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.evaluateCurrentCursor()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        ghostWatchTimer = timer
+    }
+
+    private func stopGhostWatchTimer() {
+        ghostWatchTimer?.invalidate()
+        ghostWatchTimer = nil
+    }
+
     private func evaluateCurrentCursor() {
         guard enabled, let panel = targetPanel, panel.isVisible else {
             restorePanel()
@@ -118,6 +138,7 @@ public final class GhostModeController {
 
         let cursor = NSEvent.mouseLocation
         let optionPressed = NSEvent.modifierFlags.contains(.option)
+            || CGEventSource.flagsState(.combinedSessionState).contains(.maskAlternate)
         let mousePressed = NSEvent.pressedMouseButtons != 0
 
         let shouldGhostNow = GhostProximityMath.shouldGhost(
@@ -132,6 +153,12 @@ public final class GhostModeController {
         isGhosting = shouldGhostNow
         panel.ignoresMouseEvents = shouldGhostNow
 
+        if shouldGhostNow {
+            startGhostWatchTimer()
+        } else {
+            stopGhostWatchTimer()
+        }
+
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.16
             panel.animator().alphaValue = shouldGhostNow ? 0.16 : baseOpacity
@@ -139,6 +166,7 @@ public final class GhostModeController {
     }
 
     private func restorePanel() {
+        stopGhostWatchTimer()
         isGhosting = false
         guard let panel = targetPanel else { return }
         panel.ignoresMouseEvents = false

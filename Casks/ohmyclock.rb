@@ -1,6 +1,6 @@
 cask "ohmyclock" do
-  version "1.2.2"
-  sha256 "3ae99ea4999e206ad265cba9c3ba4100db6ce7006b11d37adcb4cdf241e8768b"
+  version "1.2.3"
+  sha256 "15d01aabc84a57197e190d85ebbd191f0ac70e0946345538de6e6cd4221bdf75"
 
   url "https://github.com/desonglll/ohmyclock/releases/download/v#{version}/ohmyclock-v#{version}-macos-arm64.dmg"
   name "ohmyclock"

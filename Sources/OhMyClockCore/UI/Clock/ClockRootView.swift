@@ -268,9 +268,6 @@ public struct ClockRootView: View {
         .onHover { hovering in
             isHovering = hovering
         }
-        .onTapGesture(count: 2) {
-            actions.onToggleStyle()
-        }
         .contextMenu {
             contextMenuContent
         }

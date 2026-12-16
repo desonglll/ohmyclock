@@ -2,32 +2,9 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Borderless, non-activating floating panel that stays above other windows without stealing focus.
+/// Borderless, non-activating floating clock panel that stays above other windows without stealing focus.
 @MainActor
-public final class FloatingClockPanel: NSPanel {
-    public init(contentRect: NSRect) {
-        super.init(
-            contentRect: contentRect,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-
-        isFloatingPanel = true
-        becomesKeyOnlyIfNeeded = true
-        hidesOnDeactivate = false
-        isOpaque = false
-        backgroundColor = .clear
-        hasShadow = true
-        isMovableByWindowBackground = true
-        isReleasedWhenClosed = false
-        animationBehavior = .none
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-    }
-
-    public override var canBecomeKey: Bool { false }
-    public override var canBecomeMain: Bool { false }
-}
+public final class FloatingClockPanel: DraggableFloatingPanel {}
 
 /// Manages two completely independent floating panels:
 /// 1. The pure focused StandBy clock panel.
@@ -60,8 +37,6 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
 
     private var isProgrammaticClockUpdate = false
     private var isProgrammaticHUDUpdate = false
-    private var hasPendingClockDrag = false
-    private var hasPendingHUDDrag = false
     private var hudShadowRefreshTask: Task<Void, Never>?
     private var hourlyPulseTask: Task<Void, Never>?
     private var focusCompletionDismissTask: Task<Void, Never>?
@@ -70,7 +45,6 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
     private var ergonomicBreakGuard = ErgonomicBreakGuard()
     private var focusSessionStartKeystrokes: Int = 0
     private var focusSessionStartActiveSeconds: Int = 0
-    private var mouseUpMonitor: Any?
     private var screenParamsObserver: NSObjectProtocol?
 
     public let cornerMargin: CGFloat = 20
@@ -309,6 +283,13 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         let initialClockFrame = computeInitialClockFrame()
         let floatingPanel = FloatingClockPanel(contentRect: initialClockFrame)
         floatingPanel.delegate = self
+        floatingPanel.doubleClickExcludedBottomInset = 36
+        floatingPanel.onDoubleClick = { [weak self] in
+            self?.toggleStyle()
+        }
+        floatingPanel.onDragFinished = { [weak self] in
+            self?.finishClockDrag()
+        }
 
         let rootView = ClockRootView(
             settings: settings,
@@ -1452,6 +1433,12 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         let hudFrame = computeInitialHUDFrame()
         let hudPanel = KeystrokeHUDPanel(contentRect: hudFrame)
         hudPanel.delegate = self
+        hudPanel.onDoubleClick = { [weak self] in
+            self?.openTypingInsights()
+        }
+        hudPanel.onDragFinished = { [weak self] in
+            self?.finishHUDDrag()
+        }
 
         let (hAlign, keyOnTop) = hudContentAlignment(for: hudFrame)
         let hudView = KeystrokeHUDView(
@@ -1683,13 +1670,6 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
     // MARK: - Independent Drag & Magnetic Corner Snapping
 
     private func installEventObservers() {
-        mouseUpMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { [weak self] event in
-            Task { @MainActor [weak self] in
-                self?.handleDragFinishedIfNeeded()
-            }
-            return event
-        }
-
         screenParamsObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil,
@@ -1702,59 +1682,81 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    public func windowDidMove(_ notification: Notification) {
-        guard let movedWindow = notification.object as? NSWindow else { return }
-        if movedWindow === panel {
-            guard !isProgrammaticClockUpdate else { return }
-            hasPendingClockDrag = true
-        } else if movedWindow === keyHUDPanel {
-            guard !isProgrammaticHUDUpdate else { return }
-            hasPendingHUDDrag = true
+    private func isOptionKeyBypassActive() -> Bool {
+        NSEvent.modifierFlags.contains(.option)
+            || CGEventSource.flagsState(.combinedSessionState).contains(.maskAlternate)
+    }
+
+    private func finishClockDrag() {
+        guard let panel, !isProgrammaticClockUpdate else { return }
+        let bypassSnap = isOptionKeyBypassActive()
+        let targetScreen = panel.screen
+            ?? NSScreen.screens.first { $0.frame.intersects(panel.frame) }
+            ?? NSScreen.main
+            ?? NSScreen.screens.first
+        let visibleFrame = targetScreen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+
+        if settings.preferredClockDisplayID != nil,
+           let targetScreen,
+           let droppedDisplayID = Self.displayID(for: targetScreen),
+           droppedDisplayID != settings.preferredClockDisplayID {
+            settings.preferredClockDisplayID = droppedDisplayID
+        }
+
+        if !bypassSnap,
+           let snappedCorner = ScreenCorner.nearestSnapCorner(
+            for: panel.frame,
+            in: visibleFrame,
+            margin: cornerMargin,
+            snapThreshold: magneticSnapThreshold
+        ) {
+            settings.dock(to: snappedCorner)
+            let snappedFrame = snappedCorner.frame(for: panel.frame.size, in: visibleFrame, margin: cornerMargin)
+            setClockFrame(snappedFrame, animated: true)
+        } else {
+            let clampedFrame = ScreenCorner.resizedFrame(
+                from: panel.frame,
+                to: panel.frame.size,
+                clampedTo: visibleFrame,
+                margin: 8
+            )
+            settings.dockedCorner = nil
+            settings.customOrigin = clampedFrame.origin
+            setClockFrame(clampedFrame, animated: false)
         }
     }
 
-    private func handleDragFinishedIfNeeded() {
-        let bypassSnap = NSEvent.modifierFlags.contains(.option)
+    private func finishHUDDrag() {
+        guard let keyHUDPanel, !isProgrammaticHUDUpdate else { return }
+        let bypassSnap = isOptionKeyBypassActive()
+        let targetScreen = keyHUDPanel.screen
+            ?? NSScreen.screens.first { $0.frame.intersects(keyHUDPanel.frame) }
+            ?? NSScreen.main
+            ?? NSScreen.screens.first
+        let visibleFrame = targetScreen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
 
-        if hasPendingClockDrag, let panel {
-            hasPendingClockDrag = false
-            let visibleFrame = activeClockScreen()?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-            if !bypassSnap,
-               let snappedCorner = ScreenCorner.nearestSnapCorner(
-                for: panel.frame,
-                in: visibleFrame,
-                margin: cornerMargin,
-                snapThreshold: magneticSnapThreshold
-            ) {
-                settings.dock(to: snappedCorner)
-                let snappedFrame = snappedCorner.frame(for: panel.frame.size, in: visibleFrame, margin: cornerMargin)
-                setClockFrame(snappedFrame, animated: true)
-            } else {
-                settings.dockedCorner = nil
-                settings.customOrigin = panel.frame.origin
-            }
-        }
-
-        if hasPendingHUDDrag, let keyHUDPanel {
-            hasPendingHUDDrag = false
-            let visibleFrame = (keyHUDPanel.screen ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
-                ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-            if !bypassSnap,
-               let snappedCorner = ScreenCorner.nearestSnapCorner(
-                for: keyHUDPanel.frame,
-                in: visibleFrame,
-                margin: cornerMargin,
-                snapThreshold: magneticSnapThreshold
-            ) {
-                settings.dockHUD(to: snappedCorner)
-                let snappedFrame = snappedCorner.frame(for: keyHUDPanel.frame.size, in: visibleFrame, margin: cornerMargin)
-                updateHUDRootAlignment(for: snappedFrame)
-                setHUDFrame(snappedFrame, animated: true)
-            } else {
-                settings.hudCorner = nil
-                settings.hudCustomOrigin = keyHUDPanel.frame.origin
-                updateHUDRootAlignment(for: keyHUDPanel.frame)
-            }
+        if !bypassSnap,
+           let snappedCorner = ScreenCorner.nearestSnapCorner(
+            for: keyHUDPanel.frame,
+            in: visibleFrame,
+            margin: cornerMargin,
+            snapThreshold: magneticSnapThreshold
+        ) {
+            settings.dockHUD(to: snappedCorner)
+            let snappedFrame = snappedCorner.frame(for: keyHUDPanel.frame.size, in: visibleFrame, margin: cornerMargin)
+            updateHUDRootAlignment(for: snappedFrame)
+            setHUDFrame(snappedFrame, animated: true)
+        } else {
+            let clampedFrame = ScreenCorner.resizedFrame(
+                from: keyHUDPanel.frame,
+                to: keyHUDPanel.frame.size,
+                clampedTo: visibleFrame,
+                margin: 8
+            )
+            settings.hudCorner = nil
+            settings.hudCustomOrigin = clampedFrame.origin
+            updateHUDRootAlignment(for: clampedFrame)
+            setHUDFrame(clampedFrame, animated: false)
         }
     }
 
@@ -1781,10 +1783,6 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         customKeymapWindow = nil
         clearDataWindow?.close()
         clearDataWindow = nil
-        if let mouseUpMonitor {
-            NSEvent.removeMonitor(mouseUpMonitor)
-            self.mouseUpMonitor = nil
-        }
         if let screenParamsObserver {
             NotificationCenter.default.removeObserver(screenParamsObserver)
             self.screenParamsObserver = nil

@@ -4,31 +4,7 @@ import SwiftUI
 /// Independent, draggable, non-activating floating panel for KeyCastr, Typing Metrics (KPM / WPM), and subtle Easter Eggs.
 /// Completely decoupled from the clock window, with 100% transparent corners outside the capsule shapes.
 @MainActor
-public final class KeystrokeHUDPanel: NSPanel {
-    public init(contentRect: NSRect) {
-        super.init(
-            contentRect: contentRect,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-
-        isFloatingPanel = true
-        becomesKeyOnlyIfNeeded = true
-        hidesOnDeactivate = false
-        isOpaque = false
-        backgroundColor = .clear
-        // Let macOS WindowServer compute native shadow directly from the alpha channel of each capsule.
-        hasShadow = true
-        isMovableByWindowBackground = true
-        isReleasedWhenClosed = false
-        animationBehavior = .none
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-    }
-
-    public override var canBecomeKey: Bool { false }
-    public override var canBecomeMain: Bool { false }
-}
+public final class KeystrokeHUDPanel: DraggableFloatingPanel {}
 
 /// Standalone floating HUD view displaying KeyCastr keystrokes, live KPM / WPM, and restrained obsidian Easter Egg toasts.
 /// Uses pure capsule geometry with zero clipped internal shadows so outer corners stay 100% transparent.
@@ -234,9 +210,6 @@ public struct KeystrokeHUDView: View {
         )
         .clipShape(Capsule(style: .continuous))
         .contentShape(Capsule(style: .continuous))
-        .onTapGesture(count: 2) {
-            actions.onOpenTypingInsights()
-        }
         .animation(.easeInOut(duration: 0.2), value: metrics.currentKPM)
     }
 
