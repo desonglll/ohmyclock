@@ -44,12 +44,17 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 
 <br />
 
-- **Dual Display Modes**: Instantly switch between a compact **Rectangular Digital** readout and a **True Circular Analog** dial (transparent exterior + native WindowServer shadow, no square edges).
-- **4 StandBy Palettes**:
+- **Triple Display Modes + Fullscreen StandBy (`⌃⌥⌘S`)**: Switch effortlessly between **Rectangular Digital**, **Circular Analog**, and mechanical **Flip Clock**, or enter seamless edge-to-edge **Fullscreen StandBy** (`Esc` to exit) with optional **Dual-Widget mode** (Clock + Typing/Focus or Secondary World Clock), **OLED burn-in pixel shift**, **IOKit display sleep prevention**, and optional **Auto-StandBy on idle**.
+- **4 StandBy Palettes + Auto Night Red**:
   - **StandBy Classic** — crisp OLED white with signature StandBy orange accents
-  - **Night Red** — low-glare crimson inspired by StandBy Night Mode
+  - **Night Red** — low-glare crimson inspired by StandBy Night Mode (supports automatic Dark Mode or 22:00–07:00 schedule)
   - **Warm Amber** — soft golden luminance for long evening sessions
   - **Graphite** — understated low-contrast monochrome
+- **Quick Focus Timer (`⌃⌥⌘F`) & Completion Micro-Report**: One-click floating Focus Picker anchored beside the clock (`5m Break`, `15m`, `25m`, `45m`, `50m`, `90m`, or custom `1–180m`), with live progress on the clock face, `+5m` extend, persistent focus history, and a completion summary card (`keystrokes + avg KPM`) with a one-click **Start 5m Break** loop.
+- **Menu Bar Live Readout & Automation URL Scheme**: Optional live mini-readout next to the Menu Bar icon (`Focus Countdown`, `Live KPM`, or `Secondary Timezone`), **customizable global hotkey recorder**, and `ohmyclock://` URL Scheme (`ohmyclock://focus?minutes=25`, `ohmyclock://standby`, `ohmyclock://privacy/toggle`) for Apple Shortcuts, Raycast, and Alfred.
+- **World Clock & Subtle Hourly Chime**: Instant timezone switcher (`Local`, `UTC`, `Cupertino PT`, `New York ET`, `London`, `Tokyo`, `Singapore`, `Sydney`) and optional top-of-hour rim glow pulse / subtle chime.
+- **Ghost Proximity Mode & Multi-Display Picker**: Automatically fades and becomes click-through when your cursor approaches (hold `⌥` to interact or bypass corner snap), plus dedicated display routing for both the corner clock and Fullscreen StandBy.
+- **100% Bilingual (`English` & `简体中文`)**: Native Apple `.lproj` localization with instant live language switching across all views, menus, dates, weekdays, and insights.
 - **Continuous Resizing**: Smooth `65% – 185%` scale slider + instant presets (`80%`, `100%`, `125%`, `155%`), anchored cleanly to your docked corner while resizing.
 - **Configurable Display Precision**: Toggle between minute precision (`HH:MM` / minimal 2-hand dial) and second precision (`HH:MM:SS` / sweeping or 1 Hz ticking second hand), plus optional **Date**, **Weekday**, and **12h / 24h** format.
 
@@ -66,15 +71,15 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
   - **All Keys** — merges rapid typing into a single sleek obsidian capsule and collapses repeated keys into `×N`, fading out automatically after idle.
 - **Live Typing Speed Telemetry**: Rolling-window **KPM** (Keys Per Minute / typing RPM), **WPM**, daily peak, and daily keystroke counter.
 - **Restrained Obsidian Easter Eggs**: Subtle, non-intrusive surprise capsules for sustained speed breakthroughs (`180+ / 260+ / 340+ KPM`), daily milestones (`1,000 / 5,000 / 10,000`), and iconic clock moments (`09:41 Cupertino Time`, `10:24`, `11:11`, `13:37`, `22:22`, `00:00`) — strictly capped to once per day with cooldowns.
-- **Privacy by Design**: Automatically pauses via macOS `IsSecureEventInputEnabled()` whenever you are inside a password or secure input field. Digits, underscores, and raw typed sentences are **never** logged.
+- **Privacy by Design + One-Click Privacy Pause (`⌃⌥⌘P`)**: Automatically pauses via macOS `IsSecureEventInputEnabled()` whenever you are inside a password field, plus a one-click **Privacy Pause** hotkey (`⌃⌥⌘P`, swapping the Menu Bar icon to `eye.slash.fill`) to suspend KeyCastr & recording during meetings or screen sharing.
 
-### keybr-Inspired Typing Insights Dashboard & Unified Local Storage
+### keybr-Inspired Typing Insights Dashboard & Multi-Layout Ergonomics
 - **Native SwiftUI + Swift Charts Dashboard (`⌘I` or double-click the KPM pill)**:
-  - **Interactive Mac ANSI QWERTY Keyboard**: Switch between **Frequency Heatmap**, **keybr Confidence** (EMA inter-key latency vs. 300ms target), and **Finger Zones**. Click any keycap to inspect hits, smoothed ms latency, confidence %, and assigned finger.
-  - **Strongest & Most-Pressed Keys + Top Words**: Highlights your fastest/most-proficient key, most-pressed key, active keyboard coverage (`X / 26` letters), and top privacy-filtered alphabetic words.
-  - **Typing Profile & Rhythm**: Left/Right hand balance, 8-finger workload distribution, row breakdown, 24-hour typing rhythm bar chart, top apps, and top shortcuts.
-  - **keybr Optimization Coaching**: Automatically detects your slowest / most error-prone bottleneck keys and generates targeted warm-up words.
-- **Unified Fixed Local Storage**: Every build (Xcode, `swift run`, `build/ohmyclock.app`, or `/Applications/ohmyclock.app`) shares `~/Library/Application Support/ohmyclock/` (`settings.json` + `typing-stats.json`) with one-click **JSON Backup Export**, **Daily CSV Export**, and **Merge / Replace JSON Import**.
+  - **Multi-Layout Hardware Keyboard Projection + Custom Keymap Editor**: Switch between **QWERTY**, **Colemak-DH (ANSI Angle-Mod)**, **Colemak-DH (Matrix / Split)**, **Colemak**, **Dvorak**, **Workman**, or remap any individual keycap and finger in the visual **Custom Keymap Editor** for QMK / VIA / ZMK boards.
+  - **Multi-Layout "What-If" Simulator & Same-Finger Bigrams (SFB)**: Projects your real typing & bigram history across layouts to compare **Home Row %**, **Left/Right Balance**, **SFB %**, and **Hand Alternation %**, plus highlights your slowest bigram transitions.
+  - **Interactive Keyboard Heatmap**: Toggle **Frequency Heatmap**, **keybr Mastery** (EMA inter-key latency vs. 300ms target), and **Finger Zones**. Click any keycap to inspect hits, smoothed ms latency, mastery %, and assigned finger.
+  - **365-Day Contribution Heatmap, Micro-Practice & Wrist Break Guard**: GitHub-style yearly typing calendar, targeted weak-key warm-up drills, optional activity-driven wrist-break nudges, and **2× Retina Shareable Typing Report Card PNG** export.
+- **Unified Local Storage & Two-Step Verified Data Clearing**: Every build shares `~/Library/Application Support/ohmyclock/` (`settings.json` + `typing-stats.json`) with **JSON Backup Export**, **Daily CSV Export**, **Merge / Replace Import**, a **zero-dependency GitHub Update Checker**, and **two-step verified data deletion** (**Clear Last 24 Hours** or **Clear All Data**).
 
 ---
 
@@ -83,8 +88,8 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 ### Option 1: Download Prebuilt App (Recommended)
 
 Grab the latest `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
-1. Open `ohmyclock-v1.1.0-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.1.0-macos-arm64.zip`).
-2. Since the release is ad-hoc signed (no paid Apple Developer notarization yet), if macOS Gatekeeper prompts on first launch, run:
+1. Open `ohmyclock-v1.2.0-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.2.0-macos-arm64.zip`).
+2. Signed with an Apple Developer ID certificate. If macOS Gatekeeper prompts on first launch (prior to notarization), run:
    ```bash
    xattr -cr /Applications/ohmyclock.app
    open /Applications/ohmyclock.app
@@ -119,7 +124,8 @@ macOS requires **Accessibility** permission to monitor global keyboard events ac
 | :--- | :--- |
 | **Double-click clock** | Toggle between Rectangular Digital & Circular Analog |
 | **Double-click KPM HUD** | Open the **Typing Insights Dashboard** (`⌘I`) |
-| **Hover over clock** | Reveal minimal hover pill (Style, Pin, direct 2×2 Corner Grid, Preferences) |
+| **Hover over clock** | Reveal minimal hover pill (Style, Quick Focus Timer, Pin, direct 2×2 Corner Grid, Preferences) |
+| **Global Hotkeys** | `⌃⌥⌘C` Show/Hide Clock · `⌃⌥⌘K` Toggle KeyCastr · `⌃⌥⌘S` Fullscreen StandBy · `⌃⌥⌘F` Quick Focus Picker · `⌃⌥⌘P` Privacy Pause |
 | **Drag clock / HUD** | Reposition freely; magnetically snaps when released near any screen corner |
 | **Right-click clock or HUD** | Quick context menu for themes, precision, date/weekday, corners, insights, KeyCastr & KPM |
 | **Menu Bar icon (`⌘,` / `⌘I`)** | Show/hide clock, open Typing Insights, open Preferences, export/import data, or quit (`⌘Q`) |
@@ -146,33 +152,40 @@ ohmyclock/
 │   ├── ohmyclock/
 │   │   └── OhMyClockApp.swift                  # @main entry, AppDelegate & MenuBarExtra
 │   └── OhMyClockCore/
-│       ├── Input/
-│       │   ├── EasterEggEngine.swift           # Speed tiers, milestones & iconic time Easter Eggs
-│       │   ├── KeyboardLayoutModel.swift       # Mac QWERTY geometry, finger zones & keybr analyzer
-│       │   ├── KeyMonitorService.swift         # Native CGEventTap + Secure Input guard
-│       │   ├── KeystrokeFormatter.swift        # Native Apple modifier glyph & heatmap key formatting
-│       │   └── TypingMetricsEngine.swift       # Rolling KPM/WPM, EMA latency & word analytics
-│       ├── Models/
-│       │   ├── ClockSettings.swift             # @Observable unified JSON settings state
+│       ├── Domain/                             # Pure, unit-testable value models & state machines
 │       │   ├── ClockStyle.swift                # Digital/Analog modes & continuous scale geometry
 │       │   ├── ClockTheme.swift                # StandBy color palettes
+│       │   ├── ClockTimezone.swift             # World Clock IANA timezone presets
+│       │   ├── EasterEggEngine.swift           # Speed tiers, milestones & iconic time Easter Eggs
+│       │   ├── FocusTimerEngine.swift          # Drift-free Pomodoro / Focus state machine
+│       │   ├── HourlyChime.swift               # Deterministic top-of-hour detector
+│       │   ├── KeyboardLayoutModel.swift       # Multi-layout (QWERTY/Colemak-DH/Dvorak/Workman) & keybr analyzer
+│       │   ├── KeystrokeFormatter.swift        # Native Apple modifier glyph & heatmap formatting
+│       │   ├── NightModeSchedule.swift         # Auto Night Red policy resolver
 │       │   ├── ScreenCorner.swift              # Corner framing & magnetic snap math
-│       │   └── TimeSnapshot.swift              # Deterministic time, date & analog hand math
+│       │   └── TimeSnapshot.swift              # Localized time, date & analog hand math
+│       ├── Localization/
+│       │   └── L10n.swift                      # Native Apple .lproj facade with live language switching
+│       ├── Resources/
+│       │   ├── en.lproj/Localizable.strings    # Full English localization
+│       │   └── zh-Hans.lproj/Localizable.strings # Full Simplified Chinese localization
+│       ├── Services/                           # Thin native macOS system integrations
+│       │   ├── GhostModeController.swift       # Proximity fade & click-through with Option override
+│       │   ├── GlobalHotKeyService.swift       # Native Carbon RegisterEventHotKey
+│       │   ├── KeyMonitorService.swift         # Native CGEventTap + Secure Input + Privacy Pause
+│       │   ├── LaunchAtLoginService.swift      # Native SMAppService.mainApp
+│       │   ├── TypingMetricsEngine.swift       # Rolling KPM/WPM, EMA latency, focus stats & analytics
+│       │   └── UpdateCheckerService.swift      # Zero-dependency GitHub Releases checker
 │       ├── Storage/
 │       │   ├── AppStoragePaths.swift           # Unified ~/Library/Application Support/ohmyclock/
+│       │   ├── ClockSettings.swift             # @Observable unified JSON settings state
 │       │   └── TypingAnalyticsModels.swift     # Visualization-ready JSON/CSV schemas & merge logic
-│       ├── Views/
-│       │   ├── AnalogClockView.swift           # Canvas-rendered circular StandBy timepiece
-│       │   ├── DigitalClockView.swift          # StandBy rounded heavy digital timepiece
-│       │   ├── ClockRootView.swift             # Shape masking, hover overlay & context menu
-│       │   ├── HoverControlOverlay.swift       # Micro hover bar with direct 2×2 corner picker
-│       │   ├── KeystrokeHUDView.swift          # Independent KeyCastr, KPM & Easter Egg HUD
-│       │   ├── PermissionOnboardingView.swift  # Guided Accessibility onboarding card
-│       │   ├── TypingInsightsView.swift        # Native Swift Charts & QWERTY heatmap dashboard
-│       │   ├── ClockSettingsView.swift         # Native macOS Preferences window
-│       │   └── MenuBarMenuView.swift           # Native MenuBarExtra controls
-│       └── Window/
-│           └── ClockWindowController.swift     # Dual floating panels, onboarding & dashboard coordinator
+│       └── UI/
+│           ├── Clock/                          # Digital, Analog, Hover Overlay, Quick Focus Picker & Fullscreen StandBy
+│           ├── HUD/                            # Independent transparent-corner KeyCastr & KPM HUD
+│           ├── Insights/                       # Insights Dashboard, 365-Day Heatmap, Micro-Practice & Report Card
+│           ├── Settings/                       # Native Preferences, Menu Bar & Accessibility Onboarding
+│           └── Window/                         # Multi-display floating panel & window coordinator
 └── Tests/
     └── ohmyclockTests/
         └── ClockTests.swift                    # Swift Testing unit suite

@@ -96,6 +96,36 @@ public struct KeyLatencyStats: Codable, Equatable, Sendable {
     }
 }
 
+/// Privacy-safe 2-letter alphabetic bigram count & EMA transition latency (e.g. "TH", "ER")
+/// for Same-Finger Bigram (SFB) and multi-layout ergonomic simulation.
+public struct BigramStats: Codable, Equatable, Sendable {
+    public var count: Int
+    public var filteredLatencyMs: Double
+
+    public init(count: Int = 0, filteredLatencyMs: Double = 0) {
+        self.count = count
+        self.filteredLatencyMs = filteredLatencyMs
+    }
+
+    public mutating func recordSample(latencyMs: Double, alpha: Double = 0.15) {
+        guard latencyMs >= 25.0 && latencyMs <= 1500.0 else { return }
+        count += 1
+        if count == 1 || filteredLatencyMs <= 0 {
+            filteredLatencyMs = latencyMs
+        } else {
+            filteredLatencyMs = alpha * latencyMs + (1.0 - alpha) * filteredLatencyMs
+        }
+    }
+
+    public mutating func merge(with other: BigramStats) {
+        let total = count + other.count
+        if total > 0 {
+            filteredLatencyMs = (filteredLatencyMs * Double(count) + other.filteredLatencyMs * Double(other.count)) / Double(total)
+        }
+        count = total
+    }
+}
+
 /// Complete single-day typing record (`dateKey` format: `"yyyy-MM-dd"`).
 public struct DailyTypingRecord: Codable, Equatable, Sendable {
     public var date: String
@@ -114,6 +144,8 @@ public struct DailyTypingRecord: Codable, Equatable, Sendable {
     public var keyFrequency: [String: Int]
     /// keybr-style per-key EMA latency & backspace miss-proxy stats for proficiency analysis.
     public var keyLatencyStats: [String: KeyLatencyStats]
+    /// Privacy-safe adjacent 2-letter alphabetic bigram transition stats (for SFB & layout simulation).
+    public var bigramStats: [String: BigramStats]
     /// Privacy-filtered alphabetic word frequency map (strictly excludes passwords, digits, and symbols).
     public var wordFrequency: [String: Int]
     /// Modifier shortcut frequency map (e.g. `"⌘C"`, `"⇧⌘P"`) for shortcut mastery analytics.
@@ -122,6 +154,9 @@ public struct DailyTypingRecord: Codable, Equatable, Sendable {
     public var appBreakdown: [String: AppTypingRecord]
     /// Active minute buckets (`0...1439`) for intraday KPM/WPM trend charts.
     public var minuteSamples: [KPMSample]
+    /// Completed Focus Timer sessions & total focused minutes recorded on this day.
+    public var focusSessionsCount: Int
+    public var focusMinutes: Int
 
     public init(date: String) {
         self.date = date
@@ -137,10 +172,13 @@ public struct DailyTypingRecord: Codable, Equatable, Sendable {
         self.hourlyKeystrokes = Array(repeating: 0, count: 24)
         self.keyFrequency = [:]
         self.keyLatencyStats = [:]
+        self.bigramStats = [:]
         self.wordFrequency = [:]
         self.shortcutFrequency = [:]
         self.appBreakdown = [:]
         self.minuteSamples = []
+        self.focusSessionsCount = 0
+        self.focusMinutes = 0
     }
 
     public init(from decoder: Decoder) throws {
@@ -158,10 +196,13 @@ public struct DailyTypingRecord: Codable, Equatable, Sendable {
         self.hourlyKeystrokes = try c.decodeIfPresent([Int].self, forKey: .hourlyKeystrokes) ?? Array(repeating: 0, count: 24)
         self.keyFrequency = try c.decodeIfPresent([String: Int].self, forKey: .keyFrequency) ?? [:]
         self.keyLatencyStats = try c.decodeIfPresent([String: KeyLatencyStats].self, forKey: .keyLatencyStats) ?? [:]
+        self.bigramStats = try c.decodeIfPresent([String: BigramStats].self, forKey: .bigramStats) ?? [:]
         self.wordFrequency = try c.decodeIfPresent([String: Int].self, forKey: .wordFrequency) ?? [:]
         self.shortcutFrequency = try c.decodeIfPresent([String: Int].self, forKey: .shortcutFrequency) ?? [:]
         self.appBreakdown = try c.decodeIfPresent([String: AppTypingRecord].self, forKey: .appBreakdown) ?? [:]
         self.minuteSamples = try c.decodeIfPresent([KPMSample].self, forKey: .minuteSamples) ?? []
+        self.focusSessionsCount = try c.decodeIfPresent(Int.self, forKey: .focusSessionsCount) ?? 0
+        self.focusMinutes = try c.decodeIfPresent(Int.self, forKey: .focusMinutes) ?? 0
     }
 
     public var averageKPM: Int {
@@ -202,6 +243,8 @@ public struct LifetimeTypingSummary: Codable, Equatable, Sendable {
     public var peakWPM: Int
     public var activeDaysCount: Int
     public var longestStreakDays: Int
+    public var totalFocusSessions: Int
+    public var totalFocusMinutes: Int
 
     public init(
         totalKeystrokes: Int = 0,
@@ -214,7 +257,9 @@ public struct LifetimeTypingSummary: Codable, Equatable, Sendable {
         peakKPM: Int = 0,
         peakWPM: Int = 0,
         activeDaysCount: Int = 0,
-        longestStreakDays: Int = 0
+        longestStreakDays: Int = 0,
+        totalFocusSessions: Int = 0,
+        totalFocusMinutes: Int = 0
     ) {
         self.totalKeystrokes = totalKeystrokes
         self.totalPrintableKeys = totalPrintableKeys
@@ -227,6 +272,25 @@ public struct LifetimeTypingSummary: Codable, Equatable, Sendable {
         self.peakWPM = peakWPM
         self.activeDaysCount = activeDaysCount
         self.longestStreakDays = longestStreakDays
+        self.totalFocusSessions = totalFocusSessions
+        self.totalFocusMinutes = totalFocusMinutes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.totalKeystrokes = try c.decodeIfPresent(Int.self, forKey: .totalKeystrokes) ?? 0
+        self.totalPrintableKeys = try c.decodeIfPresent(Int.self, forKey: .totalPrintableKeys) ?? 0
+        self.totalShortcuts = try c.decodeIfPresent(Int.self, forKey: .totalShortcuts) ?? 0
+        self.totalBackspaces = try c.decodeIfPresent(Int.self, forKey: .totalBackspaces) ?? 0
+        self.totalEnters = try c.decodeIfPresent(Int.self, forKey: .totalEnters) ?? 0
+        self.totalSpaces = try c.decodeIfPresent(Int.self, forKey: .totalSpaces) ?? 0
+        self.totalActiveSeconds = try c.decodeIfPresent(Int.self, forKey: .totalActiveSeconds) ?? 0
+        self.peakKPM = try c.decodeIfPresent(Int.self, forKey: .peakKPM) ?? 0
+        self.peakWPM = try c.decodeIfPresent(Int.self, forKey: .peakWPM) ?? 0
+        self.activeDaysCount = try c.decodeIfPresent(Int.self, forKey: .activeDaysCount) ?? 0
+        self.longestStreakDays = try c.decodeIfPresent(Int.self, forKey: .longestStreakDays) ?? 0
+        self.totalFocusSessions = try c.decodeIfPresent(Int.self, forKey: .totalFocusSessions) ?? 0
+        self.totalFocusMinutes = try c.decodeIfPresent(Int.self, forKey: .totalFocusMinutes) ?? 0
     }
 }
 
@@ -254,6 +318,10 @@ public struct TypingStatsArchive: Codable, Equatable, Sendable {
     public mutating func recomputeLifetime() {
         var summary = LifetimeTypingSummary()
         let activeDates = days.values
+            .filter { $0.totalKeystrokes > 0 || $0.focusSessionsCount > 0 }
+            .sorted { $0.date < $1.date }
+
+        let typingDates = days.values
             .filter { $0.totalKeystrokes > 0 }
             .sorted { $0.date < $1.date }
 
@@ -269,9 +337,11 @@ public struct TypingStatsArchive: Codable, Equatable, Sendable {
             summary.totalActiveSeconds += record.activeSeconds
             summary.peakKPM = max(summary.peakKPM, record.peakKPM)
             summary.peakWPM = max(summary.peakWPM, record.peakWPM)
+            summary.totalFocusSessions += record.focusSessionsCount
+            summary.totalFocusMinutes += record.focusMinutes
         }
 
-        summary.longestStreakDays = Self.computeLongestStreak(sortedDateKeys: activeDates.map(\.date))
+        summary.longestStreakDays = Self.computeLongestStreak(sortedDateKeys: typingDates.map(\.date))
         self.lifetime = summary
     }
 
@@ -291,6 +361,8 @@ public struct TypingStatsArchive: Codable, Equatable, Sendable {
                 existing.activeSeconds += incoming.activeSeconds
                 existing.peakKPM = max(existing.peakKPM, incoming.peakKPM)
                 existing.peakWPM = max(existing.peakWPM, incoming.peakWPM)
+                existing.focusSessionsCount += incoming.focusSessionsCount
+                existing.focusMinutes += incoming.focusMinutes
 
                 if existing.hourlyKeystrokes.count < 24 {
                     existing.hourlyKeystrokes = Array(repeating: 0, count: 24)
@@ -308,6 +380,14 @@ public struct TypingStatsArchive: Codable, Equatable, Sendable {
                         existing.keyLatencyStats[key] = cur
                     } else {
                         existing.keyLatencyStats[key] = lat
+                    }
+                }
+                for (pair, bStat) in incoming.bigramStats {
+                    if var cur = existing.bigramStats[pair] {
+                        cur.merge(with: bStat)
+                        existing.bigramStats[pair] = cur
+                    } else {
+                        existing.bigramStats[pair] = bStat
                     }
                 }
                 for (word, count) in incoming.wordFrequency {
@@ -354,7 +434,7 @@ public struct TypingStatsArchive: Codable, Equatable, Sendable {
     /// Exports daily analytics summary as a clean UTF-8 CSV ready for Excel, Numbers, pandas, or BI tools.
     public func exportDailyCSV() -> String {
         var lines: [String] = [
-            "date,total_keystrokes,printable_keys,shortcut_keys,backspace_keys,enter_keys,space_keys,active_seconds,peak_kpm,peak_wpm,avg_kpm,avg_wpm,backspace_ratio,top_app,top_shortcut"
+            "date,total_keystrokes,printable_keys,shortcut_keys,backspace_keys,enter_keys,space_keys,active_seconds,peak_kpm,peak_wpm,avg_kpm,avg_wpm,backspace_ratio,focus_sessions,focus_minutes,top_app,top_shortcut"
         ]
 
         let sortedDays = days.values.sorted { $0.date < $1.date }
@@ -363,7 +443,7 @@ public struct TypingStatsArchive: Codable, Equatable, Sendable {
             let topApp = csvEscape(day.topAppName ?? "")
             let topShortcut = csvEscape(day.topShortcut ?? "")
             lines.append(
-                "\(day.date),\(day.totalKeystrokes),\(day.printableKeys),\(day.shortcutKeys),\(day.backspaceKeys),\(day.enterKeys),\(day.spaceKeys),\(day.activeSeconds),\(day.peakKPM),\(day.peakWPM),\(day.averageKPM),\(day.averageWPM),\(ratio),\(topApp),\(topShortcut)"
+                "\(day.date),\(day.totalKeystrokes),\(day.printableKeys),\(day.shortcutKeys),\(day.backspaceKeys),\(day.enterKeys),\(day.spaceKeys),\(day.activeSeconds),\(day.peakKPM),\(day.peakWPM),\(day.averageKPM),\(day.averageWPM),\(ratio),\(day.focusSessionsCount),\(day.focusMinutes),\(topApp),\(topShortcut)"
             )
         }
 
@@ -457,6 +537,23 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
     public var hudCustomOriginY: Double?
     public var hasCompletedPermissionOnboarding: Bool
     public var enableEasterEggs: Bool
+    public var appLanguage: AppLanguage
+    public var nightModePolicy: NightModePolicy
+    public var enableGhostMode: Bool
+    public var keyboardLayout: KeyboardLayoutPreset
+    public var customKeymap: CustomKeymapConfig
+    public var timezonePreset: ClockTimezonePreset
+    public var secondaryTimezonePreset: ClockTimezonePreset
+    public var hourlyChimeMode: HourlyChimeMode
+    public var preferredClockDisplayID: UInt32?
+    public var preferredStandByDisplayID: UInt32?
+    public var menuBarDisplayMode: MenuBarDisplayMode
+    public var standByWidgetMode: StandByWidgetMode
+    public var enableStandByBurnInShift: Bool
+    public var autoStandByIdleMinutes: AutoStandByIdleMinutes
+    public var autoStandByRequiresACPower: Bool
+    public var ergonomicBreakInterval: ErgonomicBreakInterval
+    public var customHotKeys: [String: HotKeyBinding]
 
     public init(
         style: ClockStyle = .digital,
@@ -480,7 +577,24 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
         hudCustomOriginX: Double? = nil,
         hudCustomOriginY: Double? = nil,
         hasCompletedPermissionOnboarding: Bool = false,
-        enableEasterEggs: Bool = true
+        enableEasterEggs: Bool = true,
+        appLanguage: AppLanguage = .system,
+        nightModePolicy: NightModePolicy = .off,
+        enableGhostMode: Bool = false,
+        keyboardLayout: KeyboardLayoutPreset = .qwerty,
+        customKeymap: CustomKeymapConfig = CustomKeymapConfig(),
+        timezonePreset: ClockTimezonePreset = .system,
+        secondaryTimezonePreset: ClockTimezonePreset = .tokyo,
+        hourlyChimeMode: HourlyChimeMode = .off,
+        preferredClockDisplayID: UInt32? = nil,
+        preferredStandByDisplayID: UInt32? = nil,
+        menuBarDisplayMode: MenuBarDisplayMode = .iconOnly,
+        standByWidgetMode: StandByWidgetMode = .clockOnly,
+        enableStandByBurnInShift: Bool = true,
+        autoStandByIdleMinutes: AutoStandByIdleMinutes = .off,
+        autoStandByRequiresACPower: Bool = true,
+        ergonomicBreakInterval: ErgonomicBreakInterval = .off,
+        customHotKeys: [String: HotKeyBinding] = [:]
     ) {
         self.style = style
         self.clockScale = clockScale
@@ -504,6 +618,23 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
         self.hudCustomOriginY = hudCustomOriginY
         self.hasCompletedPermissionOnboarding = hasCompletedPermissionOnboarding
         self.enableEasterEggs = enableEasterEggs
+        self.appLanguage = appLanguage
+        self.nightModePolicy = nightModePolicy
+        self.enableGhostMode = enableGhostMode
+        self.keyboardLayout = keyboardLayout
+        self.customKeymap = customKeymap
+        self.timezonePreset = timezonePreset
+        self.secondaryTimezonePreset = secondaryTimezonePreset
+        self.hourlyChimeMode = hourlyChimeMode
+        self.preferredClockDisplayID = preferredClockDisplayID
+        self.preferredStandByDisplayID = preferredStandByDisplayID
+        self.menuBarDisplayMode = menuBarDisplayMode
+        self.standByWidgetMode = standByWidgetMode
+        self.enableStandByBurnInShift = enableStandByBurnInShift
+        self.autoStandByIdleMinutes = autoStandByIdleMinutes
+        self.autoStandByRequiresACPower = autoStandByRequiresACPower
+        self.ergonomicBreakInterval = ergonomicBreakInterval
+        self.customHotKeys = customHotKeys
     }
 
     public init(from decoder: Decoder) throws {
@@ -530,6 +661,23 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
         self.hudCustomOriginY = try c.decodeIfPresent(Double.self, forKey: .hudCustomOriginY)
         self.hasCompletedPermissionOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedPermissionOnboarding) ?? false
         self.enableEasterEggs = try c.decodeIfPresent(Bool.self, forKey: .enableEasterEggs) ?? true
+        self.appLanguage = try c.decodeIfPresent(AppLanguage.self, forKey: .appLanguage) ?? .system
+        self.nightModePolicy = try c.decodeIfPresent(NightModePolicy.self, forKey: .nightModePolicy) ?? .off
+        self.enableGhostMode = try c.decodeIfPresent(Bool.self, forKey: .enableGhostMode) ?? false
+        self.keyboardLayout = try c.decodeIfPresent(KeyboardLayoutPreset.self, forKey: .keyboardLayout) ?? .qwerty
+        self.customKeymap = try c.decodeIfPresent(CustomKeymapConfig.self, forKey: .customKeymap) ?? CustomKeymapConfig()
+        self.timezonePreset = try c.decodeIfPresent(ClockTimezonePreset.self, forKey: .timezonePreset) ?? .system
+        self.secondaryTimezonePreset = try c.decodeIfPresent(ClockTimezonePreset.self, forKey: .secondaryTimezonePreset) ?? .tokyo
+        self.hourlyChimeMode = try c.decodeIfPresent(HourlyChimeMode.self, forKey: .hourlyChimeMode) ?? .off
+        self.preferredClockDisplayID = try c.decodeIfPresent(UInt32.self, forKey: .preferredClockDisplayID)
+        self.preferredStandByDisplayID = try c.decodeIfPresent(UInt32.self, forKey: .preferredStandByDisplayID)
+        self.menuBarDisplayMode = try c.decodeIfPresent(MenuBarDisplayMode.self, forKey: .menuBarDisplayMode) ?? .iconOnly
+        self.standByWidgetMode = try c.decodeIfPresent(StandByWidgetMode.self, forKey: .standByWidgetMode) ?? .clockOnly
+        self.enableStandByBurnInShift = try c.decodeIfPresent(Bool.self, forKey: .enableStandByBurnInShift) ?? true
+        self.autoStandByIdleMinutes = try c.decodeIfPresent(AutoStandByIdleMinutes.self, forKey: .autoStandByIdleMinutes) ?? .off
+        self.autoStandByRequiresACPower = try c.decodeIfPresent(Bool.self, forKey: .autoStandByRequiresACPower) ?? true
+        self.ergonomicBreakInterval = try c.decodeIfPresent(ErgonomicBreakInterval.self, forKey: .ergonomicBreakInterval) ?? .off
+        self.customHotKeys = try c.decodeIfPresent([String: HotKeyBinding].self, forKey: .customHotKeys) ?? [:]
     }
 }
 

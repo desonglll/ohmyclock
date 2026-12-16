@@ -1,0 +1,514 @@
+/* General & App */
+"app.name" = "ohmyclock";
+"app.preferences.title" = "ohmyclock 偏好设置";
+"app.insights.title" = "ohmyclock · 打字数据洞察";
+"app.quit" = "退出 ohmyclock";
+
+/* Language */
+"language.system" = "跟随系统";
+"language.section" = "界面语言";
+
+/* Clock Styles, Themes & Sizes */
+"style.digital" = "长方形数码表";
+"style.analog" = "圆形时钟";
+"style.switchToAnalog" = "切换为圆形时钟";
+"style.switchToDigital" = "切换为长方形数码表";
+"theme.standByClassic" = "待机经典白";
+"theme.nightRed" = "夜间待机红";
+"theme.warmAmber" = "暖光琥珀";
+"theme.graphite" = "极简石墨";
+"size.compact" = "小 (80%)";
+"size.standard" = "标准 (100%)";
+"size.large" = "大 (125%)";
+"size.extraLarge" = "超大 (155%)";
+"size.short.compact" = "紧凑";
+"size.short.standard" = "标准";
+"size.short.large" = "舒展";
+
+/* Corners */
+"corner.topLeft" = "左上角";
+"corner.topRight" = "右上角";
+"corner.bottomLeft" = "左下角";
+"corner.bottomRight" = "右下角";
+"corner.short.topLeft" = "左上";
+"corner.short.topRight" = "右上";
+"corner.short.bottomLeft" = "左下";
+"corner.short.bottomRight" = "右下";
+
+/* Menu & Window Actions */
+"action.showClock" = "显示时钟";
+"action.hideClock" = "隐藏时钟";
+"action.hideClockTemporarily" = "暂时隐藏时钟";
+"action.preferences" = "偏好设置...";
+"action.preferencesFull" = "偏好设置（尺寸 / 显示 / 按键）...";
+"action.typingInsights" = "打字数据可视化...";
+"action.fullscreenStandBy" = "全屏 StandBy 待机模式";
+"action.exitFullscreen" = "退出全屏待机 (Esc)";
+"action.alwaysOnTop" = "固定在最前端";
+"action.ghostMode" = "Ghost 靠近避让（按住 ⌥ 可交互）";
+"action.launchAtLogin" = "开机自动启动";
+"action.autoNightMode" = "自动夜间红";
+"action.privacyPause" = "一键隐私暂停（暂停按键显示与记录）";
+"action.privacyPauseShort" = "隐私暂停";
+"action.exportJSON" = "导出完整数据 (JSON)...";
+"action.exportCSV" = "导出每日统计 (CSV)...";
+"action.importJSON" = "导入数据 (JSON)...";
+"action.openDataFolder" = "打开本地数据目录";
+"action.shareReportCard" = "复制今日战报卡片";
+"action.saveReportCard" = "保存战报海报 (PNG)...";
+"action.customSizeSlider" = "自定义尺寸滑块...";
+"action.adjustSizeFreely" = "自由调整尺寸...";
+"action.resetTodayStats" = "重置今日统计";
+"action.grantPermission" = "授权辅助功能 / 输入监控权限...";
+"action.previewEasterEgg" = "预览惊喜彩蛋";
+"action.preview" = "预览";
+"action.openFolder" = "打开目录";
+"action.openGuide" = "开启引导";
+"action.ok" = "好";
+"action.cancel" = "取消";
+
+/* Hover Tooltips */
+"hover.toggleToAnalog" = "切换为圆形时钟（也可双击表盘）";
+"hover.toggleToDigital" = "切换为长方形数码表（也可双击表盘）";
+"hover.unpin" = "取消固定最前端";
+"hover.pin" = "固定在最前端";
+"hover.quickFocus" = "快速专注计时（⌃⌥⌘F）";
+"hover.openSettings" = "打开偏好设置（尺寸 / 显示信息 / 角落 / 主题）";
+"hover.dockTo" = "停靠到%@";
+
+/* Menus */
+"menu.displayStyle" = "显示样式";
+"menu.dockCorner" = "停靠屏幕角落";
+"menu.hudCorner" = "悬浮窗停靠角落";
+"menu.displayInfo" = "显示信息";
+"menu.showSeconds" = "精确到秒（秒数 / 秒针）";
+"menu.showDate" = "显示日期";
+"menu.showWeekday" = "显示周几";
+"menu.use24Hour" = "24 小时制";
+"menu.use24HourDigital" = "24 小时制（数码表）";
+"menu.smoothSecondHand" = "平滑扫秒";
+"menu.smoothSecondHandAnalog" = "平滑扫秒（圆形时钟）";
+"menu.keysAndTyping" = "按键与打字速率";
+"menu.keysAndTypingHUD" = "按键与打字独立悬浮窗";
+"menu.keyRange" = "按键范围";
+"menu.keyModePrefix" = "模式：%@";
+"menu.windowSize" = "窗口尺寸（%@）";
+"menu.standByTheme" = "待机主题";
+"menu.opacity" = "透明度";
+"menu.todayAndLifetime" = "今日：%d 次 · 累计 %d 次";
+"menu.timezone" = "世界时钟 / 时区";
+"menu.hourlyChime" = "整点微光提醒";
+"menu.keyboardLayout" = "物理键位布局";
+"menu.displayTarget" = "显示屏幕";
+
+/* World Clock / Timezone */
+"timezone.system" = "本地时间（跟随系统）";
+"timezone.utc" = "UTC（协调世界时）";
+"timezone.cupertino" = "库比蒂诺 (PT)";
+"timezone.newYork" = "纽约 (ET)";
+"timezone.london" = "伦敦 (GMT/BST)";
+"timezone.tokyo" = "东京 (JST)";
+"timezone.singapore" = "新加坡 (SGT)";
+"timezone.sydney" = "悉尼 (AEST)";
+
+/* Hourly Chime */
+"chime.off" = "关闭";
+"chime.visualPulse" = "表盘微光呼吸";
+"chime.subtleSound" = "轻声提示 + 微光";
+
+/* Night Mode */
+"nightMode.off" = "关闭";
+"nightMode.system" = "跟随深色模式";
+"nightMode.scheduled" = "22:00 – 07:00";
+
+/* Multi-Display */
+"display.followMain" = "跟随当前 / 主显示器";
+"display.followClock" = "跟随主时钟屏幕";
+"display.clockScreen" = "时钟所在屏幕";
+"display.standByScreen" = "全屏待机屏幕";
+
+/* Focus Timer & Quick Focus Picker */
+"focus.title" = "专注计时";
+"focus.quickPicker" = "快速选择专注时长...";
+"focus.pickerHeader" = "快速专注";
+"focus.preset.break5" = "5分休息";
+"focus.preset.sprint15" = "15分";
+"focus.preset.pomodoro25" = "25分";
+"focus.preset.deep45" = "45分";
+"focus.preset.deep50" = "50分";
+"focus.preset.ultra90" = "90分";
+"focus.customLabel" = "自定义";
+"focus.customMinutes" = "%d 分钟";
+"focus.start" = "开始";
+"focus.start25" = "专注 25 分钟";
+"focus.start50" = "深度专注 50 分钟";
+"focus.startBreak5" = "短休 5 分钟";
+"focus.extend5" = "+5分";
+"focus.pause" = "暂停";
+"focus.resume" = "继续";
+"focus.stop" = "结束";
+"focus.runningBadge" = "专注 · %d分";
+"focus.pausedBadge" = "已暂停 · %d分";
+"focus.completed.title" = "专注完成";
+"focus.completed.subtitle" = "做得漂亮，活动一下双眼与手腕";
+"focus.todaySummary" = "今日已完成 %d 次 · 共 %d 分钟";
+"focus.todayEmpty" = "点选时长即可立即进入专注";
+
+/* Keyboard Layouts */
+"layout.qwerty" = "QWERTY（标准美式）";
+"layout.colemakDH" = "Colemak-DH（ANSI 键位）";
+"layout.colemakDHMatrix" = "Colemak-DH（分体 / Matrix）";
+"layout.colemak" = "Colemak（标准）";
+"layout.dvorak" = "Dvorak";
+"layout.workman" = "Workman";
+"layout.hint" = "匹配你的物理键盘或硬件改键方案（QMK / VIA / ZMK），自动校正热力图与指法归属";
+
+/* Fingers & Rows */
+"finger.leftPinky" = "左手小指";
+"finger.leftRing" = "左手无名指";
+"finger.leftMiddle" = "左手中指";
+"finger.leftIndex" = "左手食指";
+"finger.rightIndex" = "右手食指";
+"finger.rightMiddle" = "右手中指";
+"finger.rightRing" = "右手无名指";
+"finger.rightPinky" = "右手小指";
+"finger.thumb" = "拇指";
+"finger.short.leftPinky" = "左小";
+"finger.short.leftRing" = "左无名";
+"finger.short.leftMiddle" = "左中";
+"finger.short.leftIndex" = "左食";
+"finger.short.rightIndex" = "右食";
+"finger.short.rightMiddle" = "右中";
+"finger.short.rightRing" = "右无名";
+"finger.short.rightPinky" = "右小";
+"finger.short.thumb" = "拇指";
+"finger.legend.pinky" = "小指";
+"finger.legend.ring" = "无名指";
+"finger.legend.middle" = "中指";
+"finger.legend.leftIndex" = "左食";
+"finger.legend.rightIndex" = "右食";
+"finger.legend.thumb" = "拇指";
+
+"row.number" = "数字行";
+"row.top" = "上排";
+"row.home" = "基准行";
+"row.bottom" = "下排";
+"row.space" = "功能 / 空格行";
+"row.short.number" = "数字行";
+"row.short.top" = "上排";
+"row.short.home" = "基准行";
+"row.short.bottom" = "下排";
+"row.short.space" = "空格";
+
+/* KeyCastr & Typing */
+"keycastr.shortcutsOnly" = "仅快捷键";
+"keycastr.allKeys" = "全部按键";
+"keycastr.toggle" = "按键显示（KeyCastr）";
+"keycastr.toggleDetail" = "按键显示（KeyCastr，无按键自动隐形）";
+"typing.metricsToggle" = "打字速率悬浮条（KPM / WPM）";
+"typing.metricsToggleDetail" = "打字速率悬浮条（KPM / WPM，可自由拖拽）";
+"typing.easterEggsToggle" = "速度与时刻惊喜彩蛋";
+"typing.easterEggsDetail" = "速度与时刻彩蛋（09:41 / 10:24 / 手速突破）";
+"typing.privacyPausedBanner" = "隐私暂停已开启 — 已暂时停止按键显示与击键记录";
+
+/* Settings Sections */
+"settings.section.style" = "时钟形态";
+"settings.section.focusStandBy" = "专注计时与全屏待机";
+"settings.section.size" = "窗口尺寸";
+"settings.section.displayInfo" = "显示信息、时区与整点提醒";
+"settings.section.hud" = "按键与打字独立悬浮窗（与时钟分离）";
+"settings.section.data" = "本地数据与导入 / 导出";
+"settings.section.corner" = "吸附角落与多显示器";
+"settings.section.appearance" = "待机外观、置顶与更新";
+"settings.scaleLabel" = "缩放比例：%@";
+"settings.timePrecision" = "时间精度";
+"settings.precision.minute" = "精确到分";
+"settings.precision.second" = "精确到秒";
+"settings.showDateExample" = "显示日期（如 12月15日）";
+"settings.showWeekdayExample" = "显示周几（如 周二）";
+"settings.hotkeysSummary" = "全局快捷键：⌃⌥⌘C / K / S / F / P";
+"settings.permissionMissing" = "尚未开启全局按键监听权限";
+"settings.permissionReady" = "独立悬浮窗全局监听已就绪 · 密码输入自动隐私屏蔽";
+"settings.metric.liveKPM" = "实时 KPM";
+"settings.metric.wpm" = "WPM";
+"settings.metric.todayPeak" = "今日峰值";
+"settings.metric.todayKeys" = "今日击键";
+"settings.metric.lifetimeKeys" = "累计击键";
+"settings.metric.activeDays" = "活跃天数";
+"settings.metric.longestStreak" = "最长连续";
+"settings.metric.daysValue" = "%d 天";
+"settings.topAppToday" = "今日最常输入：%@";
+"settings.dataDescription" = "已记录每日/每小时节律、键位频次、快捷键排行、各应用分布、专注记录与分钟级 KPM 采样（不含原文密码）。";
+"settings.openInsightsCTA" = "打开打字可视化洞察面板（热力图 / 词频 / keybr 优化）";
+"settings.exportJSONShort" = "导出 JSON";
+"settings.exportCSVShort" = "导出 CSV";
+"settings.importShort" = "导入数据...";
+"settings.storagePathTitle" = "统一本地存储路径（测试与正式安装共享）";
+"settings.dockedAt" = "当前停靠：%@";
+"settings.freePosition" = "当前位置：自由摆放";
+"settings.opacityLabel" = "透明度 %d%%";
+
+/* Updates */
+"update.check" = "检查更新";
+"update.checking" = "正在检查...";
+"update.upToDate" = "已是最新版本 (v%@)";
+"update.available" = "发现新版本：%@";
+"update.download" = "前往下载 %@";
+"update.failed" = "检查更新失败";
+"update.versionLabel" = "当前版本 v%@";
+
+/* Onboarding */
+"onboarding.title.granted" = "授权成功，已就绪";
+"onboarding.title.waiting" = "请在系统设置中打开开关";
+"onboarding.title.initial" = "开启按键提示与打字统计";
+"onboarding.subtitle.granted" = "全局监听已自动连接，无需重启应用。现在就可以随手按个快捷键试试看。";
+"onboarding.subtitle.waiting" = "在「隐私与安全性 → 辅助功能」列表中找到 ohmyclock 并打开开关，打开后将自动检测生效。";
+"onboarding.subtitle.initial" = "只需 10 秒打开一个系统开关，即可启用独立 KeyCastr 按键悬浮提示与打字 KPM 统计。";
+"onboarding.settingsPath" = "系统设置 › 隐私与安全性 › 辅助功能";
+"onboarding.livePrompt" = "试试按下快捷键，例如 ⌘C";
+"onboarding.liveStats" = "今日已统计 %d 次击键 · 实时 %d KPM";
+"onboarding.privacyBadge" = "100% 本地统计 · 密码框自动暂停 · 绝不记录明文内容";
+"onboarding.cta.done" = "开始专注";
+"onboarding.cta.checking" = "自动检测中（点此再次打开设置）";
+"onboarding.cta.openSettings" = "前往系统设置开启";
+"onboarding.cta.skip" = "仅使用专注时钟，暂不开启";
+"onboarding.trouble.status" = "当前状态：辅助功能%@ · 输入监控%@";
+"onboarding.trouble.recognized" = "已识别";
+"onboarding.trouble.notRecognized" = "未识别";
+"onboarding.trouble.hint" = "若已勾选仍显示未识别，请在列表中点「-」移除旧项后点「+」重新添加，或";
+"onboarding.trouble.openInput" = "打开输入监控";
+
+/* Easter Eggs */
+"egg.lateNight.title" = "深夜同行";
+"egg.lateNight.subtitle" = "夜深仍在赶路，记得早点休息";
+"egg.time0941.title" = "09:41 · Cupertino Time";
+"egg.time0941.subtitle" = "致敬经典发布时刻";
+"egg.time1024.title" = "10:24 · 程序员时刻";
+"egg.time1024.subtitle" = "致敬每一个 2¹⁰";
+"egg.time1111.title" = "11:11 · 对称时刻";
+"egg.time1111.subtitle" = "此刻万物刚好对齐";
+"egg.time1337.title" = "13:37 · Hacker Hour";
+"egg.time1337.subtitle" = "专注敲代码的黄金一分钟";
+"egg.time2222.title" = "22:22 · 晚安对称";
+"egg.time2222.subtitle" = "今晚的节奏刚刚好";
+"egg.time0000.title" = "00:00 · 午夜零点";
+"egg.time0000.subtitle" = "新的一天，万籁俱寂";
+"egg.speed.mach.title" = "超音速巡航 · %d KPM";
+"egg.speed.mach.subtitle" = "键盘在发烫，状态拉满";
+"egg.speed.supersonic.title" = "疾风骤雨 · %d KPM";
+"egg.speed.supersonic.subtitle" = "指尖起风，灵感全开";
+"egg.speed.flow.title" = "进入心流 · %d KPM";
+"egg.speed.flow.subtitle" = "节奏稳如精密机械表";
+"egg.milestone10000.title" = "万键大师 · 10,000";
+"egg.milestone10000.subtitle" = "今日万次击键达成，记得活动手腕";
+"egg.milestone5000.title" = "五千旅途 · 5,000";
+"egg.milestone5000.subtitle" = "今天已经写下不少精彩内容";
+"egg.milestone1000.title" = "千键达成 · 1,000";
+"egg.milestone1000.subtitle" = "今日专注的第一座小里程碑";
+"egg.hourlyChime.title" = "%02d:00 · 整点时刻";
+"egg.hourlyChime.subtitle" = "深呼吸一下，放松肩颈与双眼";
+
+/* Insights Dashboard */
+"insights.header" = "打字数据洞察";
+"insights.subtitle" = "基于 keybr.com 指数平滑与熟练度算法 · 100% 本地分析";
+"insights.scope.today" = "今日";
+"insights.scope.last7Days" = "近 7 天";
+"insights.scope.allTime" = "全部历史";
+"insights.menu.export" = "战报 / 导入导出";
+"insights.lens.frequency" = "敲击热力图";
+"insights.lens.confidence" = "keybr 熟练度";
+"insights.lens.fingers" = "指法分区";
+"insights.kpi.keysAndTime" = "总击键 / 活跃时长";
+"insights.kpi.keysSub" = "活跃 %@ · 估算准确度 %@";
+"insights.kpi.speed" = "平均 / 峰值手速";
+"insights.kpi.speedSub" = "%d WPM · 峰值 %d KPM";
+"insights.kpi.strongest" = "最强按键（keybr 熟练度）";
+"insights.kpi.warmingUp" = "待积累";
+"insights.kpi.mostPressed" = "最常敲击：%@ (%d次)";
+"insights.kpi.noData" = "暂无数据";
+"insights.kpi.coverage" = "按键覆盖与专注";
+"insights.kpi.coverageValue" = "%d / %d 字母";
+"insights.kpi.coverageSub" = "%d 键位 · 专注 %d 次（%d分）";
+"insights.keyboard.title" = "全键盘热力图与指法分布";
+"insights.keyboard.subtitle" = "点击任意按键查看敲击次数、keybr 平滑延迟（ms）、熟练度与对应手指";
+"insights.keyboard.inspector" = "敲击 %d 次 · 延迟 %@ · 熟练度 %@ · %@";
+"insights.keyboard.hint" = "提示：点击上方任意键帽可查看详细指标";
+"insights.keyboard.other" = "其他";
+"insights.legend.unused" = "未敲击";
+"insights.legend.medium" = "中频";
+"insights.legend.hot" = "高频热点";
+"insights.legend.mastered" = "熟练 (≥100%)";
+"insights.legend.learning" = "成长中 (65-99%)";
+"insights.legend.weak" = "需强化 (<65%)";
+"insights.heatmap.title" = "年度打字贡献热力图（365 天）";
+"insights.heatmap.hover" = "%@ · %d 键";
+"insights.heatmap.summary" = "累计 %d 个活跃日 · 最长连续 %d 天";
+"insights.heatmap.less" = "少";
+"insights.heatmap.more" = "多";
+"insights.words.title" = "最常输入的单词";
+"insights.words.emptyTitle" = "暂无词频数据";
+"insights.words.emptyBody" = "输入英文单词或代码标识符后会自动统计高频词；含数字、下划线或密码框的内容会自动跳过以保护隐私。";
+"insights.profile.title" = "打字偏好与指法负载";
+"insights.profile.leftHand" = "左手 %d%%";
+"insights.profile.rightHand" = "右手 %d%%";
+"insights.profile.balance" = "双手分工平衡";
+"insights.profile.perFinger" = "各手指敲击占比";
+"insights.rhythm.title" = "24 小时打字节律";
+"insights.rhythm.hourAxis" = "小时";
+"insights.rhythm.keysAxis" = "击键";
+"insights.apps.title" = "高频应用与快捷键";
+"insights.apps.empty" = "暂无应用与快捷键分布数据";
+"insights.apps.byApp" = "按应用分布";
+"insights.apps.keysUnit" = "%d 键";
+"insights.apps.topShortcuts" = "高频快捷键";
+"insights.opt.title" = "keybr 算法提升与优化建议";
+"insights.opt.target" = "目标基准：200 KPM (40 WPM / 300ms)";
+"insights.opt.bottleneck" = "建议优先强化的瓶颈键位（按熟练度与退格修正率综合排序）";
+"insights.opt.warmupWords" = "针对你的薄弱键位生成的专属热身词组";
+"insights.practice.title" = "keybr 薄弱键位迷你热身";
+"insights.practice.start" = "换一组词";
+"insights.practice.stats" = "%d WPM · 准确度 %d%%";
+"insights.practice.placeholder" = "在此直接敲击上方词组热身...";
+"insights.report.copied" = "今日打字战报卡片已复制到剪贴板。";
+"insights.duration.seconds" = "%d秒";
+"insights.duration.minutes" = "%d分钟";
+"insights.duration.hoursMinutes" = "%d小时%d分";
+"insights.hand.left" = "左手";
+"insights.hand.right" = "右手";
+"insights.tip.needMoreSamples" = "继续正常打字积累样本（建议 ≥ 50 次击键），系统将基于 keybr 指数平滑算法自动识别你的瓶颈键位与指法优化方向。";
+"insights.tip.slowFallback" = "偏慢";
+"insights.tip.otherFinger" = "对应手指";
+"insights.tip.weakestKey" = "优先强化「%@」键（%@）：当前平滑间隔 %@，keybr 熟练度 %@，提升它可显著降低连打停顿。";
+"insights.tip.highBackspace" = "当前退格修改率 %d%% 略高：参考 keybr 策略，先适当放慢 10%% 节奏保持准确度，平滑速度反而会更快突破。";
+"insights.tip.steadyAccuracy" = "退格率仅 %@%%，准确度表现非常稳健，可以针对下方慢速键位做短时冲刺。";
+"insights.tip.handBalance" = "双手负载略有倾斜（左 %d%% / 右 %d%%），%@负担偏重，长时编码记得注意手腕放松。";
+
+/* Alerts & Panels */
+"alert.saveSuccess.title" = "保存成功";
+"alert.saveReport.message" = "已保存高清打字战报卡片至：\n%@";
+"alert.saveFailed.title" = "保存失败";
+"alert.exportJSON.title" = "导出 ohmyclock 完整数据（JSON）";
+"alert.exportJSON.successTitle" = "导出成功";
+"alert.exportJSON.successMessage" = "已导出完整打字统计与偏好设置至：\n%@";
+"alert.exportCSV.title" = "导出每日打字汇总（CSV）";
+"alert.exportCSV.successTitle" = "CSV 导出成功";
+"alert.exportCSV.successMessage" = "已导出每日打字汇总表格至：\n%@";
+"alert.exportFailed.title" = "导出失败";
+"alert.import.title" = "导入 ohmyclock 数据（JSON）";
+"alert.import.modeTitle" = "选择导入方式";
+"alert.import.modeMessage" = "「合并导入」会将导入文件中的历史记录与本机现有打字数据累加合并；「覆盖导入」会用备份文件完全替换本机数据。";
+"alert.import.merge" = "合并导入（推荐）";
+"alert.import.replace" = "覆盖导入";
+"alert.import.successTitle" = "导入成功";
+"alert.import.successMessage" = "已%@导入打字数据。当前累计 %d 次击键，共 %d 个活跃日。";
+"alert.import.verbMerged" = "合并";
+"alert.import.verbReplaced" = "覆盖";
+"alert.import.failedTitle" = "导入失败";
+"alert.import.failedMessage" = "无法解析该 JSON 文件：%@";
+
+/* v1.4 Flip Clock & Style Cycling */
+"style.flip" = "经典翻页钟";
+"style.nextStyle" = "切换时钟形态";
+"hover.cycleStyle" = "切换时钟形态（数码 / 圆形 / 翻页 · 也可双击表盘）";
+
+/* v1.4 Custom Keymap */
+"layout.custom" = "自定义键位";
+"keymap.editButton" = "编辑自定义键位...";
+"keymap.editorTitle" = "自定义键位映射编辑器";
+"keymap.editorSubtitle" = "基于任意预设点击键帽，自由修改映射字符与对应手指，完美适配 QMK / VIA / ZMK 客制化键盘。";
+"keymap.basePreset" = "基准预设";
+"keymap.keyLabel" = "映射按键";
+"keymap.assignedFinger" = "归属手指";
+"keymap.applySlot" = "应用该键";
+"keymap.resetSlot" = "还原该键";
+"keymap.resetAll" = "全部还原";
+"keymap.done" = "保存并使用自定义键位";
+"keymap.selectHint" = "点击上方任意键帽，即可自定义该物理位置的按键字符与指法归属。";
+"keymap.overridesCount" = "已自定义 %d 键";
+
+/* v1.4 SFB Bigrams & Layout What-If Simulator */
+"insights.sim.title" = "多键位「真实数据」人体工学对比模拟器";
+"insights.sim.subtitle" = "直接用你的真实历史击键与双键连击，横向模拟不同布局下的基准行占比、同指连击率（SFB）与双手交替率";
+"insights.sim.colLayout" = "键盘布局";
+"insights.sim.colHomeRow" = "基准行";
+"insights.sim.colBalance" = "左 / 右手";
+"insights.sim.colSFB" = "同指连击";
+"insights.sim.colAlternation" = "双手交替";
+"insights.sim.currentBadge" = "当前";
+"insights.sim.sfbTitle" = "同指连击（SFB）与最慢双键组合";
+"insights.sim.sfbRate" = "同指连击 %@ · 双手交替 %@（共 %d 组连击）";
+"insights.sim.sfbBadge" = "同指";
+"insights.sim.needBigrams" = "继续输入英文字母即可自动采样双键过渡延迟，生成同指连击（SFB）与最慢连击排行。";
+
+/* v1.4 Focus Completion Report */
+"focus.report.title" = "专注 %d 分钟完成";
+"focus.report.stats" = "本轮敲击 %d 键 · 均速 %d KPM";
+"focus.report.noKeys" = "已完成一轮无打扰专注时光";
+"focus.report.startBreak5" = "开始 5 分钟短休";
+"focus.report.dismiss" = "完成";
+
+/* v1.4 Menu Bar Live Readout */
+"menubar.section" = "菜单栏迷你读数";
+"menubar.mode.iconOnly" = "仅显示图标";
+"menubar.mode.focus" = "专注倒计时";
+"menubar.mode.liveKPM" = "实时手速 (KPM)";
+"menubar.mode.secondaryTimezone" = "第二时区时间";
+"menubar.secondaryTimezone" = "第二时区";
+
+/* v1.4 Fullscreen StandBy Dual-Widget, Burn-In Shift & Auto-StandBy */
+"standBy.widgetLabel" = "全屏 StandBy 布局";
+"standBy.widget.clockOnly" = "纯时钟居中";
+"standBy.widget.typingAndFocus" = "双卡：时钟 + 今日打字与专注";
+"standBy.widget.secondaryClock" = "双卡：主时钟 + 第二时区";
+"standBy.burnInShift" = "OLED 防烧屏像素微位移";
+"standBy.todayTyping" = "今日专注与输入";
+"standBy.todayKeys" = "今日击键";
+"standBy.todayPeak" = "峰值 KPM";
+"standBy.todayFocus" = "专注次数";
+"standBy.focusValue" = "%d 次（%d分）";
+"autoStandBy.label" = "空闲自动进入全屏 StandBy";
+"autoStandBy.off" = "关闭";
+"autoStandBy.minutes" = "空闲 %d 分钟后";
+"autoStandBy.acOnly" = "仅在接通电源时自动触发";
+
+/* v1.4 Ergonomic Break Guard */
+"breakGuard.label" = "久打护腕微提醒";
+"breakGuard.off" = "关闭";
+"breakGuard.45m" = "连续高强度打字 45 分钟后";
+"breakGuard.60m" = "连续高强度打字 60 分钟后";
+"egg.breakGuard.title" = "已连续输入 %d 分钟 · 休息一下";
+"egg.breakGuard.subtitle" = "活动一下手腕与肩颈，远眺片刻再继续";
+
+/* v1.4 Custom Global Hotkeys */
+"hotkey.section" = "自定义全局快捷键（点击录制）";
+"hotkey.toggleClock" = "显示 / 隐藏时钟";
+"hotkey.toggleKeyCastr" = "开关按键显示";
+"hotkey.toggleStandBy" = "全屏 StandBy";
+"hotkey.toggleQuickFocus" = "快速专注面板";
+"hotkey.togglePrivacyPause" = "一键隐私暂停";
+"hotkey.recording" = "请按下快捷键...";
+"hotkey.resetDefaults" = "恢复默认";
+"hotkey.hint" = "按 Esc 取消 · 至少需包含 ⌘ / ⌥ / ⌃ 修饰键";
+
+/* v1.4 URL Scheme */
+"urlScheme.title" = "自动化 URL Scheme";
+"urlScheme.example" = "ohmyclock://focus?minutes=25 · standby · privacy";
+"urlScheme.copyExample" = "复制示例";
+
+/* v1.4 Clear Typing Data & Two-Step Verification */
+"clearData.menuTitle" = "清除输入数据...";
+"clearData.scope.last24h" = "清除过去 24 小时数据";
+"clearData.scope.all" = "清除全部输入数据";
+"clearData.windowTitle" = "二次确认：清除输入数据";
+"clearData.warning.last24h" = "此操作将永久删除过去 24 小时内的打字统计、每小时记录与专注次数。超过 24 小时的历史数据将完整保留。";
+"clearData.warning.all" = "此操作将永久清空所有历史打字数据、热力图、词频与专注记录，且不可恢复（你的偏好设置不受影响）。";
+"clearData.impactSummary" = "即将清除：%d 次击键 · 涉及 %d 天 · %d 次专注记录";
+"clearData.backupFirst" = "先导出 JSON 备份";
+"clearData.step2Checkbox" = "我已确认此操作不可撤销";
+"clearData.step2TypePrompt" = "请输入 DELETE 以完成二次验证并永久清空全部数据：";
+"clearData.step2Placeholder" = "输入 DELETE";
+"clearData.confirmButton.last24h" = "确认永久清除过去 24 小时";
+"clearData.confirmButton.all" = "确认永久清空全部数据";
+"clearData.doneTitle" = "数据已清除";
+"clearData.done.last24h" = "已永久清除过去 24 小时的输入数据。";
+"clearData.done.all" = "已永久清空所有历史输入数据。";

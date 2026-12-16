@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "ohmyclock",
-    defaultLocalization: "zh-Hans",
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v14)
     ],
@@ -14,7 +14,10 @@ let package = Package(
     targets: [
         .target(
             name: "OhMyClockCore",
-            path: "Sources/OhMyClockCore"
+            path: "Sources/OhMyClockCore",
+            resources: [
+                .process("Resources")
+            ]
         ),
         .executableTarget(
             name: "ohmyclock",

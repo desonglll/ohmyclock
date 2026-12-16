@@ -65,13 +65,17 @@ struct ClockTests {
         #expect(tuesdayMidnight.meridiemText == "AM")
         #expect(tuesdayMidnight.minuteString == "05")
         #expect(tuesdayMidnight.secondString == "09")
-        #expect(tuesdayMidnight.dateString == "12月15日")
+        #expect(tuesdayMidnight.dateString(language: .zhHans) == "12月15日")
+        #expect(tuesdayMidnight.dateString(language: .english) == "Dec 15")
         #expect(tuesdayMidnight.compactDateString == "12/15")
-        #expect(tuesdayMidnight.weekdayString == "周二")
-        #expect(tuesdayMidnight.metadataLine(showDate: true, showWeekday: true, compact: false) == "12月15日 · 周二")
-        #expect(tuesdayMidnight.metadataLine(showDate: true, showWeekday: true, compact: true) == "12/15 周二")
-        #expect(tuesdayMidnight.metadataLine(showDate: true, showWeekday: false) == "12月15日")
-        #expect(tuesdayMidnight.metadataLine(showDate: false, showWeekday: true) == "周二")
+        #expect(tuesdayMidnight.weekdayString(language: .zhHans) == "周二")
+        #expect(tuesdayMidnight.weekdayString(language: .english) == "Tue")
+        #expect(tuesdayMidnight.metadataLine(showDate: true, showWeekday: true, compact: false, language: .zhHans) == "12月15日 · 周二")
+        #expect(tuesdayMidnight.metadataLine(showDate: true, showWeekday: true, compact: true, language: .zhHans) == "12/15 周二")
+        #expect(tuesdayMidnight.metadataLine(showDate: true, showWeekday: true, compact: false, language: .english) == "Dec 15 · Tue")
+        #expect(tuesdayMidnight.metadataLine(showDate: true, showWeekday: true, compact: true, language: .english) == "12/15 Tue")
+        #expect(tuesdayMidnight.metadataLine(showDate: true, showWeekday: false, language: .zhHans) == "12月15日")
+        #expect(tuesdayMidnight.metadataLine(showDate: false, showWeekday: true, language: .zhHans) == "周二")
         #expect(tuesdayMidnight.metadataLine(showDate: false, showWeekday: false) == nil)
 
         let afternoon = TimeSnapshot(hour24: 15, minute: 42, second: 0)
@@ -455,5 +459,423 @@ struct ClockTests {
         #expect(summary.activeLetterCount >= 6)
         #expect(summary.leftHandShare + summary.rightHandShare > 0.99)
         #expect(!summary.focusRecommendations.isEmpty)
+    }
+
+    @Test("L10n resolves bilingual English and Simplified Chinese strings from Bundle.module")
+    func bilingualLocalization() {
+        #expect(L10n.t("style.digital", language: .english) == "Digital Rectangle")
+        #expect(L10n.t("style.digital", language: .zhHans) == "长方形数码表")
+        #expect(L10n.t("focus.start25", language: .english) == "Focus 25m")
+        #expect(L10n.t("focus.start25", language: .zhHans) == "专注 25 分钟")
+    }
+
+    @Test("NightModeResolver handles off, system dark mode, and overnight schedule wrap-around")
+    func autoNightModePolicy() {
+        #expect(NightModeResolver.isNightHour(23, startHour: 22, endHour: 7) == true)
+        #expect(NightModeResolver.isNightHour(3, startHour: 22, endHour: 7) == true)
+        #expect(NightModeResolver.isNightHour(14, startHour: 22, endHour: 7) == false)
+
+        let darkResolved = NightModeResolver.effectiveTheme(
+            baseTheme: .standByClassic,
+            policy: .followSystemAppearance,
+            isSystemDark: true
+        )
+        #expect(darkResolved == .nightRed)
+
+        let lightResolved = NightModeResolver.effectiveTheme(
+            baseTheme: .warmAmber,
+            policy: .followSystemAppearance,
+            isSystemDark: false
+        )
+        #expect(lightResolved == .warmAmber)
+
+        let offResolved = NightModeResolver.effectiveTheme(
+            baseTheme: .warmAmber,
+            policy: .off,
+            isSystemDark: true
+        )
+        #expect(offResolved == .warmAmber)
+    }
+
+    @MainActor
+    @Test("FocusTimerEngine runs drift-free countdown, pause/resume, and completion callback")
+    func focusTimerStateMachine() {
+        let timer = FocusTimerEngine()
+        var completedMinutes: Int?
+        timer.onCompleted = { minutes in completedMinutes = minutes }
+
+        let t0 = Date(timeIntervalSince1970: 2_000_000)
+        timer.start(durationSeconds: 120, now: t0)
+        #expect(timer.phase == .running)
+        #expect(timer.formattedRemaining == "02:00")
+
+        timer.sync(at: t0.addingTimeInterval(30))
+        #expect(timer.formattedRemaining == "01:30")
+        #expect(abs(timer.progress - 0.25) < 0.01)
+
+        timer.pause(now: t0.addingTimeInterval(45))
+        #expect(timer.phase == .paused)
+        #expect(timer.formattedRemaining == "01:15")
+
+        timer.resume(now: t0.addingTimeInterval(100))
+        #expect(timer.phase == .running)
+        timer.sync(at: t0.addingTimeInterval(180))
+        #expect(timer.phase == .completed)
+        #expect(completedMinutes == 2)
+    }
+
+    @Test("GhostProximityMath activates inside halo and yields to Option key override")
+    func ghostProximityGeometry() {
+        let frame = CGRect(x: 1000, y: 700, width: 200, height: 100)
+        #expect(GhostProximityMath.shouldGhost(cursorLocation: CGPoint(x: 1050, y: 750), windowFrame: frame, halo: 14, isOptionKeyPressed: false) == true)
+        #expect(GhostProximityMath.shouldGhost(cursorLocation: CGPoint(x: 990, y: 750), windowFrame: frame, halo: 14, isOptionKeyPressed: false) == true)
+        #expect(GhostProximityMath.shouldGhost(cursorLocation: CGPoint(x: 1050, y: 750), windowFrame: frame, halo: 14, isOptionKeyPressed: true) == false)
+        #expect(GhostProximityMath.shouldGhost(cursorLocation: CGPoint(x: 1050, y: 750), windowFrame: frame, halo: 14, isOptionKeyPressed: false, isMouseButtonPressed: true) == false)
+        #expect(GhostProximityMath.shouldGhost(cursorLocation: CGPoint(x: 500, y: 500), windowFrame: frame, halo: 14, isOptionKeyPressed: false) == false)
+    }
+
+    @Test("ContributionHeatmapBuilder produces 52-week 364-day grid with quartile intensity levels")
+    func contributionHeatmapGrid() {
+        let end = Date(timeIntervalSince1970: 1_797_386_400)
+        let key = TypingStatsArchive.dateKey(for: end)
+        var rec = DailyTypingRecord(date: key)
+        rec.totalKeystrokes = 1_000
+
+        let weeks = ContributionHeatmapBuilder.build(days: [key: rec], endingAt: end, totalDays: 364)
+        #expect(weeks.count == 52)
+        #expect(weeks.flatMap { $0 }.count == 364)
+        #expect(weeks.last?.last?.level == 4)
+        #expect(ContributionHeatmapBuilder.intensityLevel(count: 0, maxCount: 1000) == 0)
+        #expect(ContributionHeatmapBuilder.intensityLevel(count: 250, maxCount: 1000) == 2)
+    }
+
+    @Test("MicroPracticeEvaluator computes character accuracy, WPM, and completion")
+    func microPracticeEvaluation() {
+        var drill = MicroPracticeEvaluator(words: ["swift", "clock"])
+        #expect(drill.targetText == "swift clock")
+
+        let t0 = Date(timeIntervalSince1970: 3_000_000)
+        drill.updateInput("swift ", now: t0)
+        #expect(drill.isCompleted == false)
+        #expect(drill.accuracy == 1.0)
+
+        drill.updateInput("swift clocx", now: t0.addingTimeInterval(3.0))
+        #expect(drill.isCompleted == true)
+        #expect(drill.correctCharacterCount == 10)
+        #expect(drill.estimatedWPM(at: t0.addingTimeInterval(3.0)) > 0)
+    }
+
+    @Test("Multi-layout keyboard model maps Colemak-DH ANSI/Matrix, Colemak, Dvorak, and Workman fingers accurately")
+    func multiLayoutKeyboardProjection() {
+        // Every layout must expose all 26 ASCII letters
+        for layout in KeyboardLayoutPreset.allCases {
+            #expect(MacKeyboardLayout.letterKeys(for: layout).count == 26)
+        }
+
+        // QWERTY vs Colemak-DH (ANSI Angle-Mod) vs Colemak-DH (Matrix)
+        #expect(MacKeyboardLayout.spec(for: "E", layout: .qwerty)?.finger == .leftMiddle)
+        #expect(MacKeyboardLayout.spec(for: "E", layout: .qwerty)?.row == .top)
+
+        #expect(MacKeyboardLayout.spec(for: "E", layout: .colemakDH)?.finger == .rightMiddle)
+        #expect(MacKeyboardLayout.spec(for: "E", layout: .colemakDH)?.row == .home)
+        #expect(MacKeyboardLayout.spec(for: "N", layout: .colemakDH)?.finger == .rightIndex)
+        #expect(MacKeyboardLayout.spec(for: "N", layout: .colemakDH)?.row == .home)
+        #expect(MacKeyboardLayout.spec(for: "D", layout: .colemakDH)?.finger == .leftIndex)
+        #expect(MacKeyboardLayout.spec(for: "D", layout: .colemakDH)?.row == .bottom)
+        #expect(MacKeyboardLayout.spec(for: "X", layout: .colemakDH)?.finger == .leftRing)
+        #expect(MacKeyboardLayout.spec(for: "H", layout: .colemakDH)?.finger == .rightIndex)
+
+        // Matrix keeps Z on left pinky and D on left index
+        #expect(MacKeyboardLayout.spec(for: "Z", layout: .colemakDHMatrix)?.finger == .leftPinky)
+        #expect(MacKeyboardLayout.spec(for: "D", layout: .colemakDHMatrix)?.finger == .leftIndex)
+
+        // Dvorak & Workman spot checks
+        #expect(MacKeyboardLayout.spec(for: "O", layout: .dvorak)?.finger == .leftRing)
+        #expect(MacKeyboardLayout.spec(for: "T", layout: .workman)?.finger == .leftIndex)
+
+        // Same raw logical keystrokes ("E" x 100) must flip hand share from 100% left (QWERTY) to 100% right (Colemak-DH)
+        var rec = DailyTypingRecord(date: "2026-12-16")
+        rec.totalKeystrokes = 100
+        rec.keyFrequency["E"] = 100
+
+        let qwertySummary = KeybrInsightsAnalyzer.analyze(records: [rec], layout: .qwerty)
+        let colemakDHSummary = KeybrInsightsAnalyzer.analyze(records: [rec], layout: .colemakDH)
+        #expect(qwertySummary.leftHandShare == 1.0)
+        #expect(colemakDHSummary.rightHandShare == 1.0)
+    }
+
+    @Test("ClockTimezonePreset resolves IANA calendars and badge labels cleanly")
+    func clockTimezoneResolution() {
+        #expect(ClockTimezonePreset.system.badgeLabel == nil)
+        #expect(ClockTimezonePreset.utc.badgeLabel == "UTC")
+        #expect(ClockTimezonePreset.tokyo.badgeLabel == "JST")
+
+        // 2026-12-16 00:00:00 UTC == 09:00 JST
+        let utcMidnight = Date(timeIntervalSince1970: 1_797_379_200)
+        let utcSnap = TimeSnapshot(date: utcMidnight, calendar: ClockTimezonePreset.utc.calendar)
+        let tokyoSnap = TimeSnapshot(date: utcMidnight, calendar: ClockTimezonePreset.tokyo.calendar)
+        #expect(utcSnap.hour24 == 0)
+        #expect(tokyoSnap.hour24 == 9)
+    }
+
+    @Test("HourlyChimeDetector triggers once per top-of-hour and deduplicates within the window")
+    func hourlyChimeDeduplication() {
+        var detector = HourlyChimeDetector()
+        let offHour = TimeSnapshot(year: 2026, month: 12, day: 16, hour24: 14, minute: 30, second: 0)
+        let top14a = TimeSnapshot(year: 2026, month: 12, day: 16, hour24: 14, minute: 0, second: 1)
+        let top14b = TimeSnapshot(year: 2026, month: 12, day: 16, hour24: 14, minute: 0, second: 4)
+        let top15 = TimeSnapshot(year: 2026, month: 12, day: 16, hour24: 15, minute: 0, second: 0)
+
+        #expect(detector.shouldTrigger(snapshot: top14a, mode: .off) == false)
+        #expect(detector.shouldTrigger(snapshot: offHour, mode: .visualPulse) == false)
+        #expect(detector.shouldTrigger(snapshot: top14a, mode: .visualPulse) == true)
+        #expect(detector.shouldTrigger(snapshot: top14b, mode: .visualPulse) == false)
+        #expect(detector.shouldTrigger(snapshot: top15, mode: .subtleSound) == true)
+    }
+
+    @MainActor
+    @Test("Focus sessions persist across reloads, merge cleanly, and export in CSV")
+    func focusSessionPersistenceAndExtend() throws {
+        let storage = makeTempStorage()
+        defer { try? FileManager.default.removeItem(at: storage.baseDirectory) }
+
+        let now = Date(timeIntervalSince1970: 1_797_386_400)
+        let timer = FocusTimerEngine()
+        timer.start(minutes: 25, now: now)
+        timer.extend(minutes: 5, now: now)
+        #expect(timer.totalMinutes == 30)
+
+        let engine = TypingMetricsEngine(storagePaths: storage, now: now, loadFromDisk: false)
+        engine.recordFocusSession(minutes: 25, at: now)
+        engine.recordFocusSession(minutes: 50, at: now)
+        #expect(engine.todayFocusSessions == 2)
+        #expect(engine.todayFocusMinutes == 75)
+        #expect(engine.lifetimeFocusSessions == 2)
+        #expect(engine.lifetimeFocusMinutes == 75)
+
+        let reloaded = TypingMetricsEngine(storagePaths: storage, now: now, loadFromDisk: true)
+        #expect(reloaded.todayFocusSessions == 2)
+        #expect(reloaded.todayFocusMinutes == 75)
+
+        let csv = String(decoding: reloaded.exportDailyCSVData(), as: UTF8.self)
+        #expect(csv.contains("focus_sessions,focus_minutes"))
+        #expect(csv.contains(",2,75,"))
+    }
+
+    @Test("SemanticVersion parses v-prefixed release tags and compares accurately")
+    func semanticVersionComparison() throws {
+        let v110 = try #require(SemanticVersion(parsing: "v1.1.0"))
+        let v120 = try #require(SemanticVersion(parsing: "1.2.0"))
+        let v121 = try #require(SemanticVersion(parsing: "v1.2.1-beta.1"))
+        let v200 = try #require(SemanticVersion(parsing: "2.0"))
+
+        #expect(v110 < v120)
+        #expect(v120 < v121)
+        #expect(v121 < v200)
+        #expect(SemanticVersion(parsing: "invalid") == nil)
+    }
+
+    @MainActor
+    @Test("ClockSettings persists keyboardLayout, timezonePreset, hourlyChimeMode, and display IDs")
+    func settingsV13Persistence() {
+        let storage = makeTempStorage()
+        defer { try? FileManager.default.removeItem(at: storage.baseDirectory) }
+
+        let settings = ClockSettings(storagePaths: storage, legacyDefaults: nil)
+        settings.keyboardLayout = .colemakDH
+        settings.timezonePreset = .tokyo
+        settings.hourlyChimeMode = .subtleSound
+        settings.preferredClockDisplayID = 42
+        settings.preferredStandByDisplayID = 99
+
+        let reloaded = ClockSettings(storagePaths: storage, legacyDefaults: nil)
+        #expect(reloaded.keyboardLayout == .colemakDH)
+        #expect(reloaded.timezonePreset == .tokyo)
+        #expect(reloaded.hourlyChimeMode == .subtleSound)
+        #expect(reloaded.preferredClockDisplayID == 42)
+        #expect(reloaded.preferredStandByDisplayID == 99)
+    }
+
+    @MainActor
+    @Test("TypingMetricsEngine clears rolling last 24 hours accurately while preserving older history, and clears all data")
+    func clearLast24HoursAndClearAllData() {
+        let storage = makeTempStorage()
+        defer { try? FileManager.default.removeItem(at: storage.baseDirectory) }
+
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        // Fixed "now": 2026-12-16 14:30:00 UTC
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 14, minute: 30))!
+        // 3 days ago: 2026-12-13 10:00:00 UTC (MUST survive 24h clear)
+        let oldDate = cal.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 10, minute: 0))!
+        // Yesterday morning: 2026-12-15 09:00:00 UTC (>24h ago, MUST survive 24h clear)
+        let ydayEarly = cal.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 9, minute: 0))!
+
+        let engine = TypingMetricsEngine(storagePaths: storage, now: oldDate, loadFromDisk: false)
+        // Manually seed clean deterministic multi-day records
+        var oldRec = DailyTypingRecord(date: TypingStatsArchive.dateKey(for: oldDate, calendar: cal))
+        oldRec.totalKeystrokes = 500
+        oldRec.hourlyKeystrokes[10] = 500
+
+        var ydayRec = DailyTypingRecord(date: TypingStatsArchive.dateKey(for: ydayEarly, calendar: cal))
+        ydayRec.totalKeystrokes = 300
+        ydayRec.hourlyKeystrokes[9] = 100
+        ydayRec.hourlyKeystrokes[20] = 200
+        ydayRec.minuteSamples = [
+            KPMSample(minuteOfDay: 9 * 60, keystrokes: 100, peakKPM: 120, peakWPM: 24),
+            KPMSample(minuteOfDay: 20 * 60, keystrokes: 200, peakKPM: 150, peakWPM: 30)
+        ]
+
+        var todayRec = DailyTypingRecord(date: TypingStatsArchive.dateKey(for: now, calendar: cal))
+        todayRec.totalKeystrokes = 400
+        todayRec.hourlyKeystrokes[11] = 400
+        todayRec.focusSessionsCount = 2
+        todayRec.focusMinutes = 50
+
+        var seeded = TypingStatsArchive(now: now)
+        seeded.days[oldRec.date] = oldRec
+        seeded.days[ydayRec.date] = ydayRec
+        seeded.days[todayRec.date] = todayRec
+        seeded.recomputeLifetime()
+        let encoded = try! OhMyClockJSONCodec.makeEncoder().encode(seeded)
+        _ = try! engine.importBackupJSON(encoded, mode: .replace, now: now)
+
+        // Impact preview for Last 24 Hours: today (400) + yesterday hour >= 14 (200) = 600 keys, 2 days, 2 focus sessions
+        let impact24 = engine.estimateClearImpact(scope: .last24Hours, now: now, calendar: cal)
+        #expect(impact24.keystrokesCount == 600)
+        #expect(impact24.affectedDaysCount == 2)
+        #expect(impact24.focusSessionsCount == 2)
+
+        // Execute Clear Last 24 Hours -> today removed, yesterday pruned to 100, 3-days-ago intact (500)
+        engine.clearLast24Hours(now: now, calendar: cal)
+        #expect(engine.archive.days[todayRec.date] == nil)
+        #expect(engine.archive.days[ydayRec.date]?.totalKeystrokes == 100)
+        #expect(engine.archive.days[ydayRec.date]?.minuteSamples.count == 1)
+        #expect(engine.archive.days[oldRec.date]?.totalKeystrokes == 500)
+        #expect(engine.lifetimeKeystrokes == 600)
+
+        // Execute Clear All Data -> everything wiped cleanly
+        let impactAll = engine.estimateClearImpact(scope: .allData, now: now, calendar: cal)
+        #expect(impactAll.keystrokesCount == 600)
+        engine.clearAllData(now: now)
+        #expect(engine.lifetimeKeystrokes == 0)
+        #expect(engine.archive.days.isEmpty)
+    }
+
+    @Test("LayoutComparisonSimulator computes Home Row %, SFB %, and Hand Alternation across QWERTY and Colemak-DH")
+    func bigramSFBAndWhatIfSimulator() {
+        var rec = DailyTypingRecord(date: "2026-12-16")
+        rec.totalKeystrokes = 200
+        // Common English home-row letters in Colemak-DH: A, R, S, T, N, E, I, O
+        rec.keyFrequency = ["E": 50, "T": 40, "N": 40, "I": 35, "O": 35]
+        // "ED" is a classic QWERTY Same-Finger Bigram (both left middle finger!), whereas in Colemak-DH E is right middle & D is left index (hand alternation!)
+        rec.bigramStats = [
+            "ED": BigramStats(count: 60, filteredLatencyMs: 240),
+            "EN": BigramStats(count: 40, filteredLatencyMs: 130)
+        ]
+
+        let qwerty = LayoutComparisonSimulator.evaluate(keyFrequency: rec.keyFrequency, bigramStats: rec.bigramStats, layout: .qwerty)
+        let colemakDH = LayoutComparisonSimulator.evaluate(keyFrequency: rec.keyFrequency, bigramStats: rec.bigramStats, layout: .colemakDH)
+
+        // On Colemak-DH, E/T/N/I/O are ALL on home row (100%!), while on QWERTY none of them are (0%)
+        #expect(colemakDH.homeRowShare == 1.0)
+        #expect(qwerty.homeRowShare == 0.0)
+        // "ED" is SFB on QWERTY (60%) and 0% SFB on Colemak-DH
+        #expect(abs(qwerty.sfbShare - 0.60) < 0.01)
+        #expect(colemakDH.sfbShare == 0.0)
+        #expect(colemakDH.handAlternationShare >= 0.59)
+
+        let summary = KeybrInsightsAnalyzer.analyze(records: [rec], layout: .qwerty)
+        #expect(summary.slowestBigrams.first?.id == "ED")
+        #expect(summary.slowestBigrams.first?.isSameFinger == true)
+        #expect(summary.layoutComparisons.count == KeyboardLayoutPreset.standardPresets.count)
+    }
+
+    @Test("CustomKeymapConfig remaps individual physical slots and fingers on top of a base preset")
+    func customKeymapSlotOverrides() {
+        // Remap Row 2 Col 0 (Escape slot) to Backspace on left pinky, and Row 2 Col 10 (';' slot) to 'Z' on right ring
+        let config = CustomKeymapConfig(
+            basePreset: .colemakDH,
+            overrides: [
+                CustomKeymapConfig.slotKey(row: 2, col: 0): CustomKeySlotOverride(canonicalKey: "Backspace", displayLabel: "⌫", finger: .leftPinky),
+                CustomKeymapConfig.slotKey(row: 2, col: 10): CustomKeySlotOverride(canonicalKey: "Z", displayLabel: "Z", finger: .rightRing)
+            ]
+        )
+
+        let rows = MacKeyboardLayout.rows(for: .custom, customConfig: config)
+        #expect(rows[2][0].id == "Backspace")
+        #expect(rows[2][0].finger == .leftPinky)
+        #expect(MacKeyboardLayout.spec(for: "Z", layout: .custom, customConfig: config)?.finger == .rightRing)
+    }
+
+    @Test("URLCommandRouter parses all ohmyclock:// automation commands")
+    func urlSchemeParsing() {
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://focus?minutes=45")!) == .focusStart(minutes: 45))
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://focus/pause")!) == .focusPause)
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://focus?action=stop")!) == .focusStop)
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://standby?state=on")!) == .standBy(state: .on))
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://privacy/toggle")!) == .privacy(state: .toggle))
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://clock?state=hide")!) == .clockVisibility(state: .off))
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://style?name=flip")!) == .setStyle(.flip))
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://theme?name=nightRed")!) == .setTheme(.nightRed))
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://insights")!) == .openInsights)
+        #expect(URLCommandRouter.parse(URL(string: "https://example.com/focus")!) == nil)
+    }
+
+    @Test("Flip clock style cycles cleanly and HotKeyBinding formats modifiers accurately")
+    func flipClockAndCustomHotKeyBinding() {
+        #expect(ClockStyle.digital.toggled == .analog)
+        #expect(ClockStyle.analog.toggled == .flip)
+        #expect(ClockStyle.flip.toggled == .digital)
+        let flipWithSecs = ClockStyle.flip.windowSize(scale: 1.0, showSeconds: true, hasMetadataLine: true)
+        let flipBase = ClockStyle.flip.windowSize(scale: 1.0, showSeconds: false, hasMetadataLine: false)
+        #expect(flipWithSecs.width > flipBase.width)
+        #expect(flipWithSecs.height > flipBase.height)
+
+        let custom = HotKeyBinding(
+            keyCode: GlobalHotKeyAction.toggleQuickFocus.keyCode,
+            carbonModifiers: HotKeyBinding.carbonModifiers(command: true, option: false, control: false, shift: true)
+        )
+        #expect(custom.isValidGlobalShortcut == true)
+        #expect(custom.displayString == "⇧⌘F")
+
+        let invalid = HotKeyBinding(keyCode: 0, carbonModifiers: 0)
+        #expect(invalid.isValidGlobalShortcut == false)
+    }
+
+    @Test("ErgonomicBreakGuard detects sustained typing bursts and resets cleanly after a 3-minute rest")
+    func ergonomicBreakGuardBehavior() {
+        var guardEngine = ErgonomicBreakGuard(restResetGapSeconds: 180, minimumBurstKeystrokes: 10, reminderCooldownSeconds: 600)
+        let t0 = Date(timeIntervalSince1970: 5_000_000)
+
+        // 9 keys within 1 minute -> no reminder
+        for i in 0..<9 {
+            #expect(guardEngine.recordKeystroke(at: t0.addingTimeInterval(Double(i) * 5), interval: .minutes45) == nil)
+        }
+
+        // Rest for 4 minutes -> burst resets
+        #expect(guardEngine.recordKeystroke(at: t0.addingTimeInterval(300), interval: .minutes45) == nil)
+        #expect(guardEngine.burstKeystrokes == 1)
+
+        // Sustained activity past 45m with >= 10 keys -> triggers reminder once
+        let start2 = t0.addingTimeInterval(300)
+        var triggered: Int?
+        for i in 1...12 {
+            // 12 keystrokes spaced across 46 minutes (gap 170s < 180s rest gap)
+            let ts = start2.addingTimeInterval(Double(i) * 170.0)
+            if let mins = guardEngine.recordKeystroke(at: ts, interval: .minutes45) {
+                triggered = mins
+            }
+        }
+        // 12 * 170s = 2040s (34m) < 45m -> push to 46m (2760s)
+        #expect(triggered == nil)
+        for i in 13...18 {
+            let ts = start2.addingTimeInterval(Double(i) * 170.0)
+            if let mins = guardEngine.recordKeystroke(at: ts, interval: .minutes45) {
+                triggered = mins
+            }
+        }
+        #expect(triggered != nil)
+        #expect((triggered ?? 0) >= 45)
     }
 }

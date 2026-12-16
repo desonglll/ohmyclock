@@ -1,0 +1,514 @@
+/* General & App */
+"app.name" = "ohmyclock";
+"app.preferences.title" = "ohmyclock Preferences";
+"app.insights.title" = "ohmyclock · Typing Insights";
+"app.quit" = "Quit ohmyclock";
+
+/* Language */
+"language.system" = "Follow System";
+"language.section" = "Language";
+
+/* Clock Styles, Themes & Sizes */
+"style.digital" = "Digital Rectangle";
+"style.analog" = "Circular Analog";
+"style.switchToAnalog" = "Switch to Circular Analog";
+"style.switchToDigital" = "Switch to Digital Rectangle";
+"theme.standByClassic" = "StandBy Classic";
+"theme.nightRed" = "Night Red";
+"theme.warmAmber" = "Warm Amber";
+"theme.graphite" = "Graphite";
+"size.compact" = "Small (80%)";
+"size.standard" = "Standard (100%)";
+"size.large" = "Large (125%)";
+"size.extraLarge" = "XL (155%)";
+"size.short.compact" = "Small";
+"size.short.standard" = "Std";
+"size.short.large" = "Large";
+
+/* Corners */
+"corner.topLeft" = "Top-Left";
+"corner.topRight" = "Top-Right";
+"corner.bottomLeft" = "Bottom-Left";
+"corner.bottomRight" = "Bottom-Right";
+"corner.short.topLeft" = "TL";
+"corner.short.topRight" = "TR";
+"corner.short.bottomLeft" = "BL";
+"corner.short.bottomRight" = "BR";
+
+/* Menu & Window Actions */
+"action.showClock" = "Show Clock";
+"action.hideClock" = "Hide Clock";
+"action.hideClockTemporarily" = "Hide Clock Temporarily";
+"action.preferences" = "Preferences...";
+"action.preferencesFull" = "Preferences (Size / Display / Keys)...";
+"action.typingInsights" = "Typing Insights...";
+"action.fullscreenStandBy" = "Fullscreen StandBy";
+"action.exitFullscreen" = "Exit StandBy (Esc)";
+"action.alwaysOnTop" = "Always on Top";
+"action.ghostMode" = "Ghost Proximity Mode (Hold ⌥ to Interact)";
+"action.launchAtLogin" = "Launch at Login";
+"action.autoNightMode" = "Auto Night Red";
+"action.privacyPause" = "Privacy Pause (Suspend KeyCastr & Recording)";
+"action.privacyPauseShort" = "Privacy Pause";
+"action.exportJSON" = "Export Backup (JSON)...";
+"action.exportCSV" = "Export Daily Summary (CSV)...";
+"action.importJSON" = "Import Data (JSON)...";
+"action.openDataFolder" = "Open Local Data Folder";
+"action.shareReportCard" = "Copy Typing Card PNG";
+"action.saveReportCard" = "Save Typing Card PNG...";
+"action.customSizeSlider" = "Custom Size Slider...";
+"action.adjustSizeFreely" = "Adjust Size Freely...";
+"action.resetTodayStats" = "Reset Today's Stats";
+"action.grantPermission" = "Grant Accessibility / Input Monitoring...";
+"action.previewEasterEgg" = "Preview Easter Egg";
+"action.preview" = "Preview";
+"action.openFolder" = "Open Folder";
+"action.openGuide" = "Setup Guide";
+"action.ok" = "OK";
+"action.cancel" = "Cancel";
+
+/* Hover Tooltips */
+"hover.toggleToAnalog" = "Switch to Circular Clock (or double-click)";
+"hover.toggleToDigital" = "Switch to Digital Clock (or double-click)";
+"hover.unpin" = "Unpin from Top";
+"hover.pin" = "Pin Always on Top";
+"hover.quickFocus" = "Quick Focus Timer (⌃⌥⌘F)";
+"hover.openSettings" = "Open Preferences (Size / Info / Corner / Theme)";
+"hover.dockTo" = "Dock to %@";
+
+/* Menus */
+"menu.displayStyle" = "Clock Style";
+"menu.dockCorner" = "Dock to Corner";
+"menu.hudCorner" = "HUD Dock Corner";
+"menu.displayInfo" = "Display Info";
+"menu.showSeconds" = "Show Seconds (Digits / Second Hand)";
+"menu.showDate" = "Show Date";
+"menu.showWeekday" = "Show Weekday";
+"menu.use24Hour" = "24-Hour Format";
+"menu.use24HourDigital" = "24-Hour Format (Digital)";
+"menu.smoothSecondHand" = "Smooth Sweep Second Hand";
+"menu.smoothSecondHandAnalog" = "Smooth Sweep (Analog)";
+"menu.keysAndTyping" = "KeyCastr & Typing Speed";
+"menu.keysAndTypingHUD" = "KeyCastr & Typing HUD";
+"menu.keyRange" = "Key Filter";
+"menu.keyModePrefix" = "Mode: %@";
+"menu.windowSize" = "Window Size (%@)";
+"menu.standByTheme" = "StandBy Theme";
+"menu.opacity" = "Opacity";
+"menu.todayAndLifetime" = "Today: %d keys · Lifetime: %d keys";
+"menu.timezone" = "World Clock / Timezone";
+"menu.hourlyChime" = "Hourly Chime";
+"menu.keyboardLayout" = "Keyboard Layout";
+"menu.displayTarget" = "Display";
+
+/* World Clock / Timezone */
+"timezone.system" = "Local Time (System)";
+"timezone.utc" = "UTC (Coordinated Universal Time)";
+"timezone.cupertino" = "Cupertino (PT)";
+"timezone.newYork" = "New York (ET)";
+"timezone.london" = "London (GMT/BST)";
+"timezone.tokyo" = "Tokyo (JST)";
+"timezone.singapore" = "Singapore (SGT)";
+"timezone.sydney" = "Sydney (AEST)";
+
+/* Hourly Chime */
+"chime.off" = "Off";
+"chime.visualPulse" = "Visual Rim Pulse";
+"chime.subtleSound" = "Subtle Chime + Pulse";
+
+/* Night Mode */
+"nightMode.off" = "Off";
+"nightMode.system" = "Follow Dark Mode";
+"nightMode.scheduled" = "22:00 – 07:00";
+
+/* Multi-Display */
+"display.followMain" = "Follow Active / Main Display";
+"display.followClock" = "Follow Clock Display";
+"display.clockScreen" = "Clock Display";
+"display.standByScreen" = "StandBy Display";
+
+/* Focus Timer & Quick Focus Picker */
+"focus.title" = "Focus Timer";
+"focus.quickPicker" = "Quick Focus Picker...";
+"focus.pickerHeader" = "Quick Focus";
+"focus.preset.break5" = "5m Break";
+"focus.preset.sprint15" = "15m";
+"focus.preset.pomodoro25" = "25m";
+"focus.preset.deep45" = "45m";
+"focus.preset.deep50" = "50m";
+"focus.preset.ultra90" = "90m";
+"focus.customLabel" = "Custom";
+"focus.customMinutes" = "%d min";
+"focus.start" = "Start";
+"focus.start25" = "Focus 25m";
+"focus.start50" = "Deep Focus 50m";
+"focus.startBreak5" = "5m Break";
+"focus.extend5" = "+5m";
+"focus.pause" = "Pause";
+"focus.resume" = "Resume";
+"focus.stop" = "End";
+"focus.runningBadge" = "FOCUS · %dm";
+"focus.pausedBadge" = "PAUSED · %dm";
+"focus.completed.title" = "Focus Complete";
+"focus.completed.subtitle" = "Well done — take a short break";
+"focus.todaySummary" = "Today: %d sessions · %d min";
+"focus.todayEmpty" = "Pick a duration to start focusing";
+
+/* Keyboard Layouts */
+"layout.qwerty" = "QWERTY (Standard ANSI)";
+"layout.colemakDH" = "Colemak-DH (ANSI)";
+"layout.colemakDHMatrix" = "Colemak-DH (Matrix / Split)";
+"layout.colemak" = "Colemak";
+"layout.dvorak" = "Dvorak";
+"layout.workman" = "Workman";
+"layout.hint" = "Matches your physical / firmware keymap (QMK / VIA / ZMK) for accurate heatmap & finger load";
+
+/* Fingers & Rows */
+"finger.leftPinky" = "Left Pinky";
+"finger.leftRing" = "Left Ring";
+"finger.leftMiddle" = "Left Middle";
+"finger.leftIndex" = "Left Index";
+"finger.rightIndex" = "Right Index";
+"finger.rightMiddle" = "Right Middle";
+"finger.rightRing" = "Right Ring";
+"finger.rightPinky" = "Right Pinky";
+"finger.thumb" = "Thumb";
+"finger.short.leftPinky" = "L-Pnk";
+"finger.short.leftRing" = "L-Rng";
+"finger.short.leftMiddle" = "L-Mid";
+"finger.short.leftIndex" = "L-Idx";
+"finger.short.rightIndex" = "R-Idx";
+"finger.short.rightMiddle" = "R-Mid";
+"finger.short.rightRing" = "R-Rng";
+"finger.short.rightPinky" = "R-Pnk";
+"finger.short.thumb" = "Thumb";
+"finger.legend.pinky" = "Pinky";
+"finger.legend.ring" = "Ring";
+"finger.legend.middle" = "Middle";
+"finger.legend.leftIndex" = "L-Index";
+"finger.legend.rightIndex" = "R-Index";
+"finger.legend.thumb" = "Thumb";
+
+"row.number" = "Number Row";
+"row.top" = "Top Row";
+"row.home" = "Home Row";
+"row.bottom" = "Bottom Row";
+"row.space" = "Space / Modifiers";
+"row.short.number" = "Numbers";
+"row.short.top" = "Top";
+"row.short.home" = "Home";
+"row.short.bottom" = "Bottom";
+"row.short.space" = "Space";
+
+/* KeyCastr & Typing */
+"keycastr.shortcutsOnly" = "Shortcuts Only";
+"keycastr.allKeys" = "All Keys";
+"keycastr.toggle" = "KeyCastr Overlay";
+"keycastr.toggleDetail" = "KeyCastr Overlay (Auto-hides when idle)";
+"typing.metricsToggle" = "Typing Speed HUD (KPM / WPM)";
+"typing.metricsToggleDetail" = "Typing Speed Pill (KPM / WPM, Draggable)";
+"typing.easterEggsToggle" = "Speed & Time Easter Eggs";
+"typing.easterEggsDetail" = "Speed & Time Easter Eggs (09:41 / 10:24 / Speed)";
+"typing.privacyPausedBanner" = "Privacy Pause Active — KeyCastr & recording suspended";
+
+/* Settings Sections */
+"settings.section.style" = "Clock Style";
+"settings.section.focusStandBy" = "Focus Timer & StandBy";
+"settings.section.size" = "Window Size";
+"settings.section.displayInfo" = "Display Info & Timezone";
+"settings.section.hud" = "Independent KeyCastr & Typing HUD";
+"settings.section.data" = "Local Data & Import / Export";
+"settings.section.corner" = "Screen Corner & Multi-Display";
+"settings.section.appearance" = "Appearance, Behavior & Updates";
+"settings.scaleLabel" = "Scale: %@";
+"settings.timePrecision" = "Precision";
+"settings.precision.minute" = "Minute";
+"settings.precision.second" = "Second";
+"settings.showDateExample" = "Show Date (e.g. Dec 15)";
+"settings.showWeekdayExample" = "Show Weekday (e.g. Tue)";
+"settings.hotkeysSummary" = "Hotkeys: ⌃⌥⌘C / K / S / F / P";
+"settings.permissionMissing" = "Global keystroke permission not enabled";
+"settings.permissionReady" = "Global capture ready · Secure Input password guard ON";
+"settings.metric.liveKPM" = "Live KPM";
+"settings.metric.wpm" = "WPM";
+"settings.metric.todayPeak" = "Today Peak";
+"settings.metric.todayKeys" = "Today Keys";
+"settings.metric.lifetimeKeys" = "Lifetime Keys";
+"settings.metric.activeDays" = "Active Days";
+"settings.metric.longestStreak" = "Best Streak";
+"settings.metric.daysValue" = "%d d";
+"settings.topAppToday" = "Top App Today: %@";
+"settings.dataDescription" = "Tracks daily/hourly rhythm, key heatmap, shortcuts, per-app totals, focus sessions, and minute KPM (never stores raw text or passwords).";
+"settings.openInsightsCTA" = "Open Typing Insights (Heatmap / Words / keybr)";
+"settings.exportJSONShort" = "Export JSON";
+"settings.exportCSVShort" = "Export CSV";
+"settings.importShort" = "Import...";
+"settings.storagePathTitle" = "Unified Local Storage (Shared across builds)";
+"settings.dockedAt" = "Docked: %@";
+"settings.freePosition" = "Position: Free Placement";
+"settings.opacityLabel" = "Opacity %d%%";
+
+/* Updates */
+"update.check" = "Check for Updates";
+"update.checking" = "Checking...";
+"update.upToDate" = "Up to date (v%@)";
+"update.available" = "Update available: %@";
+"update.download" = "Download %@";
+"update.failed" = "Check failed";
+"update.versionLabel" = "Version v%@";
+
+/* Onboarding */
+"onboarding.title.granted" = "All Set & Ready";
+"onboarding.title.waiting" = "Turn On the Switch in Settings";
+"onboarding.title.initial" = "Enable KeyCastr & Typing Stats";
+"onboarding.subtitle.granted" = "Global capture connected automatically with zero restart. Try pressing any shortcut right now.";
+"onboarding.subtitle.waiting" = "Find ohmyclock in Privacy & Security → Accessibility and flip it ON. It will connect automatically.";
+"onboarding.subtitle.initial" = "Flip one macOS switch in 10 seconds to unlock the independent KeyCastr HUD and typing analytics.";
+"onboarding.settingsPath" = "System Settings › Privacy & Security › Accessibility";
+"onboarding.livePrompt" = "Try pressing a shortcut, e.g. ⌘C";
+"onboarding.liveStats" = "Today: %d keys · Live %d KPM";
+"onboarding.privacyBadge" = "100% Local · Auto-pauses in password fields · Never logs plain text";
+"onboarding.cta.done" = "Start Focusing";
+"onboarding.cta.checking" = "Detecting automatically (Click to reopen Settings)";
+"onboarding.cta.openSettings" = "Open System Settings";
+"onboarding.cta.skip" = "Use Clock Only for Now";
+"onboarding.trouble.status" = "Status: Accessibility %@ · Input Monitoring %@";
+"onboarding.trouble.recognized" = "Granted";
+"onboarding.trouble.notRecognized" = "Not Granted";
+"onboarding.trouble.hint" = "If already ON, remove the old entry with '-' and re-add with '+', or";
+"onboarding.trouble.openInput" = "Open Input Monitoring";
+
+/* Easter Eggs */
+"egg.lateNight.title" = "Late Night Companion";
+"egg.lateNight.subtitle" = "Still shipping late — remember to rest soon";
+"egg.time0941.title" = "09:41 · Cupertino Time";
+"egg.time0941.subtitle" = "A quiet nod to the classic keynote moment";
+"egg.time1024.title" = "10:24 · Programmer's Hour";
+"egg.time1024.subtitle" = "Here's to every power of 2¹⁰";
+"egg.time1111.title" = "11:11 · Symmetry Moment";
+"egg.time1111.subtitle" = "Everything aligns for a brief minute";
+"egg.time1337.title" = "13:37 · Hacker Hour";
+"egg.time1337.subtitle" = "Golden minute for clean code";
+"egg.time2222.title" = "22:22 · Evening Symmetry";
+"egg.time2222.subtitle" = "Right on rhythm for the night";
+"egg.time0000.title" = "00:00 · Midnight Zero";
+"egg.time0000.subtitle" = "A fresh day begins in silence";
+"egg.speed.mach.title" = "Mach Cruise · %d KPM";
+"egg.speed.mach.subtitle" = "Keyboard on fire — pure peak flow";
+"egg.speed.supersonic.title" = "Supersonic · %d KPM";
+"egg.speed.supersonic.subtitle" = "Fingertips flying at full inspiration";
+"egg.speed.flow.title" = "In the Flow · %d KPM";
+"egg.speed.flow.subtitle" = "Steady as a Swiss mechanical watch";
+"egg.milestone10000.title" = "10K Master · 10,000";
+"egg.milestone10000.subtitle" = "10,000 keystrokes today — stretch your wrists";
+"egg.milestone5000.title" = "5K Journey · 5,000";
+"egg.milestone5000.subtitle" = "Great momentum built today";
+"egg.milestone1000.title" = "First 1K · 1,000";
+"egg.milestone1000.subtitle" = "First focused milestone unlocked today";
+"egg.hourlyChime.title" = "%02d:00 · Top of the Hour";
+"egg.hourlyChime.subtitle" = "Take a breath and check your posture";
+
+/* Insights Dashboard */
+"insights.header" = "Typing Insights";
+"insights.subtitle" = "Powered by keybr-inspired EMA latency & confidence · 100% local";
+"insights.scope.today" = "Today";
+"insights.scope.last7Days" = "7 Days";
+"insights.scope.allTime" = "All Time";
+"insights.menu.export" = "Card / Export";
+"insights.lens.frequency" = "Heatmap";
+"insights.lens.confidence" = "keybr Mastery";
+"insights.lens.fingers" = "Finger Zones";
+"insights.kpi.keysAndTime" = "Keystrokes / Active";
+"insights.kpi.keysSub" = "Active %@ · Est. Acc %@";
+"insights.kpi.speed" = "Avg / Peak Speed";
+"insights.kpi.speedSub" = "%d WPM · Peak %d KPM";
+"insights.kpi.strongest" = "Strongest Key (keybr)";
+"insights.kpi.warmingUp" = "Warming up";
+"insights.kpi.mostPressed" = "Most pressed: %@ (%d)";
+"insights.kpi.noData" = "No data yet";
+"insights.kpi.coverage" = "Coverage & Focus";
+"insights.kpi.coverageValue" = "%d / %d Letters";
+"insights.kpi.coverageSub" = "%d keys · Focus %d (%dm)";
+"insights.keyboard.title" = "Keyboard Heatmap & Finger Zones";
+"insights.keyboard.subtitle" = "Click any keycap to inspect hits, keybr EMA latency (ms), mastery, and assigned finger";
+"insights.keyboard.inspector" = "Hits %d · Latency %@ · Mastery %@ · %@";
+"insights.keyboard.hint" = "Tip: Click any keycap above to inspect detailed metrics";
+"insights.keyboard.other" = "Other";
+"insights.legend.unused" = "Unused";
+"insights.legend.medium" = "Medium";
+"insights.legend.hot" = "Hotspot";
+"insights.legend.mastered" = "Mastered (≥100%)";
+"insights.legend.learning" = "Learning (65–99%)";
+"insights.legend.weak" = "Needs Work (<65%)";
+"insights.heatmap.title" = "365-Day Typing Activity";
+"insights.heatmap.hover" = "%@ · %d keys";
+"insights.heatmap.summary" = "%d active days · Best streak %d d";
+"insights.heatmap.less" = "Less";
+"insights.heatmap.more" = "More";
+"insights.words.title" = "Most Typed Words";
+"insights.words.emptyTitle" = "No word stats yet";
+"insights.words.emptyBody" = "Alphabetic words and code identifiers are aggregated locally; tokens with digits, underscores, or password fields are automatically skipped.";
+"insights.profile.title" = "Ergonomics & Finger Load";
+"insights.profile.leftHand" = "Left %d%%";
+"insights.profile.rightHand" = "Right %d%%";
+"insights.profile.balance" = "Hand Balance";
+"insights.profile.perFinger" = "Per-Finger Workload";
+"insights.rhythm.title" = "24-Hour Typing Rhythm";
+"insights.rhythm.hourAxis" = "Hour";
+"insights.rhythm.keysAxis" = "Keys";
+"insights.apps.title" = "Top Apps & Shortcuts";
+"insights.apps.empty" = "No app or shortcut data yet";
+"insights.apps.byApp" = "By Application";
+"insights.apps.keysUnit" = "%d keys";
+"insights.apps.topShortcuts" = "Top Shortcuts";
+"insights.opt.title" = "keybr-Inspired Coaching";
+"insights.opt.target" = "Target: 200 KPM (40 WPM / 300ms)";
+"insights.opt.bottleneck" = "Priority Bottleneck Keys (Ranked by keybr mastery & backspace corrections)";
+"insights.opt.warmupWords" = "Targeted Warm-Up Words for Your Weakest Keys";
+"insights.practice.title" = "keybr Micro-Practice";
+"insights.practice.start" = "New Drill";
+"insights.practice.stats" = "%d WPM · Acc %d%%";
+"insights.practice.placeholder" = "Type the warm-up words above...";
+"insights.report.copied" = "Typing Report Card copied to clipboard.";
+"insights.duration.seconds" = "%ds";
+"insights.duration.minutes" = "%dm";
+"insights.duration.hoursMinutes" = "%dh %dm";
+"insights.hand.left" = "left hand";
+"insights.hand.right" = "right hand";
+"insights.tip.needMoreSamples" = "Keep typing naturally (≥ 50 keystrokes recommended) to let the keybr EMA model identify your bottleneck keys and finger habits.";
+"insights.tip.slowFallback" = "slow";
+"insights.tip.otherFinger" = "assigned finger";
+"insights.tip.weakestKey" = "Focus on '%@' (%@): smoothed latency %@, keybr mastery %@. Strengthening it will smooth out typing pauses.";
+"insights.tip.highBackspace" = "Backspace rate (%d%%) is slightly elevated: following keybr's rule, slow down 10% for clean accuracy and speed will rise naturally.";
+"insights.tip.steadyAccuracy" = "Backspace rate is only %@%% — rock-solid accuracy. Try short speed sprints on the bottleneck keys below.";
+"insights.tip.handBalance" = "Hand workload leans slightly (L %d%% / R %d%%), with %@ doing more work. Remember to relax your wrists during long coding sessions.";
+
+/* Alerts & Panels */
+"alert.saveSuccess.title" = "Saved";
+"alert.saveReport.message" = "High-resolution Typing Report Card saved to:\n%@";
+"alert.saveFailed.title" = "Save Failed";
+"alert.exportJSON.title" = "Export Full ohmyclock Backup (JSON)";
+"alert.exportJSON.successTitle" = "Export Complete";
+"alert.exportJSON.successMessage" = "Full typing analytics and preferences exported to:\n%@";
+"alert.exportCSV.title" = "Export Daily Typing Summary (CSV)";
+"alert.exportCSV.successTitle" = "CSV Exported";
+"alert.exportCSV.successMessage" = "Daily typing summary CSV exported to:\n%@";
+"alert.exportFailed.title" = "Export Failed";
+"alert.import.title" = "Import ohmyclock Data (JSON)";
+"alert.import.modeTitle" = "Choose Import Mode";
+"alert.import.modeMessage" = "'Merge' combines historical records with your local data; 'Replace' overwrites local data with the backup file.";
+"alert.import.merge" = "Merge (Recommended)";
+"alert.import.replace" = "Replace";
+"alert.import.successTitle" = "Import Complete";
+"alert.import.successMessage" = "Data %@ successfully. Lifetime total: %d keystrokes across %d active days.";
+"alert.import.verbMerged" = "merged";
+"alert.import.verbReplaced" = "replaced";
+"alert.import.failedTitle" = "Import Failed";
+"alert.import.failedMessage" = "Could not parse this JSON file: %@";
+
+/* v1.4 Flip Clock & Style Cycling */
+"style.flip" = "Flip Clock";
+"style.nextStyle" = "Cycle Clock Style";
+"hover.cycleStyle" = "Switch Clock Style (Digital / Analog / Flip · or double-click)";
+
+/* v1.4 Custom Keymap */
+"layout.custom" = "Custom Keymap";
+"keymap.editButton" = "Edit Custom Keymap...";
+"keymap.editorTitle" = "Custom Keymap Editor";
+"keymap.editorSubtitle" = "Start from any preset, click a keycap to remap its letter or finger assignment for QMK / VIA / ZMK boards.";
+"keymap.basePreset" = "Base Layout";
+"keymap.keyLabel" = "Key Label";
+"keymap.assignedFinger" = "Assigned Finger";
+"keymap.applySlot" = "Apply Key";
+"keymap.resetSlot" = "Reset Key";
+"keymap.resetAll" = "Reset All";
+"keymap.done" = "Save & Use Custom";
+"keymap.selectHint" = "Click any keycap above to customize its mapped letter and finger.";
+"keymap.overridesCount" = "%d custom keys";
+
+/* v1.4 SFB Bigrams & Layout What-If Simulator */
+"insights.sim.title" = "Multi-Layout \"What-If\" Ergonomic Simulator";
+"insights.sim.subtitle" = "Projects your real recorded keystrokes & bigrams across layouts to compare Home Row %, SFB %, and Hand Alternation";
+"insights.sim.colLayout" = "Layout";
+"insights.sim.colHomeRow" = "Home Row";
+"insights.sim.colBalance" = "L / R Balance";
+"insights.sim.colSFB" = "SFB %";
+"insights.sim.colAlternation" = "Alternation";
+"insights.sim.currentBadge" = "Active";
+"insights.sim.sfbTitle" = "Same-Finger Bigrams & Slowest Transitions";
+"insights.sim.sfbRate" = "SFB %@ · Hand Alt %@ (%d bigrams)";
+"insights.sim.sfbBadge" = "SFB";
+"insights.sim.needBigrams" = "Keep typing alphabetic text to collect bigram transitions for SFB & slowest-pair analysis.";
+
+/* v1.4 Focus Completion Report */
+"focus.report.title" = "Focus %dm Complete";
+"focus.report.stats" = "%d keystrokes · Avg %d KPM";
+"focus.report.noKeys" = "Calm distraction-free session completed";
+"focus.report.startBreak5" = "Start 5m Break";
+"focus.report.dismiss" = "Done";
+
+/* v1.4 Menu Bar Live Readout */
+"menubar.section" = "Menu Bar Readout";
+"menubar.mode.iconOnly" = "Icon Only";
+"menubar.mode.focus" = "Focus Countdown";
+"menubar.mode.liveKPM" = "Live Speed (KPM)";
+"menubar.mode.secondaryTimezone" = "Secondary Timezone";
+"menubar.secondaryTimezone" = "Secondary Timezone";
+
+/* v1.4 Fullscreen StandBy Dual-Widget, Burn-In Shift & Auto-StandBy */
+"standBy.widgetLabel" = "StandBy Layout";
+"standBy.widget.clockOnly" = "Clock Only";
+"standBy.widget.typingAndFocus" = "Clock + Typing & Focus";
+"standBy.widget.secondaryClock" = "Clock + World Clock";
+"standBy.burnInShift" = "OLED Burn-In Pixel Shift";
+"standBy.todayTyping" = "TODAY'S FOCUS & TYPING";
+"standBy.todayKeys" = "Keystrokes";
+"standBy.todayPeak" = "Peak KPM";
+"standBy.todayFocus" = "Focus";
+"standBy.focusValue" = "%d × (%dm)";
+"autoStandBy.label" = "Auto-StandBy on Idle";
+"autoStandBy.off" = "Off";
+"autoStandBy.minutes" = "After %d min idle";
+"autoStandBy.acOnly" = "Only when plugged into power";
+
+/* v1.4 Ergonomic Break Guard */
+"breakGuard.label" = "Wrist Break Guard";
+"breakGuard.off" = "Off";
+"breakGuard.45m" = "After 45m active typing";
+"breakGuard.60m" = "After 60m active typing";
+"egg.breakGuard.title" = "Active for %dm · Take a Breather";
+"egg.breakGuard.subtitle" = "Relax your wrists, shoulders, and eyes for a minute";
+
+/* v1.4 Custom Global Hotkeys */
+"hotkey.section" = "Global Hotkeys (Click to Record)";
+"hotkey.toggleClock" = "Show / Hide Clock";
+"hotkey.toggleKeyCastr" = "Toggle KeyCastr";
+"hotkey.toggleStandBy" = "Fullscreen StandBy";
+"hotkey.toggleQuickFocus" = "Quick Focus Picker";
+"hotkey.togglePrivacyPause" = "Privacy Pause";
+"hotkey.recording" = "Press shortcut...";
+"hotkey.resetDefaults" = "Reset Defaults";
+"hotkey.hint" = "Press Esc to cancel · Requires at least ⌘, ⌥, or ⌃";
+
+/* v1.4 URL Scheme */
+"urlScheme.title" = "Automation URL Scheme";
+"urlScheme.example" = "ohmyclock://focus?minutes=25 · standby · privacy";
+"urlScheme.copyExample" = "Copy URL";
+
+/* v1.4 Clear Typing Data & Two-Step Verification */
+"clearData.menuTitle" = "Clear Typing Data...";
+"clearData.scope.last24h" = "Clear Last 24 Hours";
+"clearData.scope.all" = "Clear All Typing Data";
+"clearData.windowTitle" = "Confirm Data Deletion";
+"clearData.warning.last24h" = "This will permanently remove typing stats, hourly activity, and focus sessions recorded in the past 24 hours. Historical data older than 24 hours will remain intact.";
+"clearData.warning.all" = "This will permanently erase ALL recorded typing analytics, heatmaps, word counts, and focus history. Your app preferences will not be affected.";
+"clearData.impactSummary" = "Data to be erased: %d keystrokes · %d days · %d focus sessions";
+"clearData.backupFirst" = "Export Backup (JSON) First";
+"clearData.step2Checkbox" = "I understand this action cannot be undone";
+"clearData.step2TypePrompt" = "Type DELETE below to confirm permanent erasure:";
+"clearData.step2Placeholder" = "Type DELETE";
+"clearData.confirmButton.last24h" = "Permanently Clear Last 24h";
+"clearData.confirmButton.all" = "Permanently Erase All Data";
+"clearData.doneTitle" = "Data Cleared";
+"clearData.done.last24h" = "Typing data from the past 24 hours has been permanently cleared.";
+"clearData.done.all" = "All typing analytics history has been permanently erased.";
