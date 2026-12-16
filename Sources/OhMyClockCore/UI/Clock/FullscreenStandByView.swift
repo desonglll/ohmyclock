@@ -266,8 +266,8 @@ public struct FullscreenStandByView: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(theme.accentColor)
                         Text(L10n.t("standBy.todayTyping"))
-                            .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                            .tracking(0.8)
+                            .font(settings.clockFontStyle.badgeFont(size: 12.5))
+                            .tracking(settings.clockFontStyle.metadataTracking)
                             .foregroundStyle(theme.secondaryInk)
                     }
 
@@ -303,7 +303,8 @@ public struct FullscreenStandByView: View {
                     let snap = TimeSnapshot(date: tick.date, calendar: secPreset.calendar)
                     VStack(spacing: 12) {
                         Text(secPreset.displayName)
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(settings.clockFontStyle.metadataFont(size: 16))
+                            .tracking(settings.clockFontStyle.metadataTracking)
                             .foregroundStyle(theme.accentColor)
                             .lineLimit(1)
 
@@ -316,7 +317,8 @@ public struct FullscreenStandByView: View {
 
                         if let meta = snap.metadataLine(showDate: true, showWeekday: true, compact: false, language: settings.appLanguage) {
                             Text(meta)
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .font(settings.clockFontStyle.metadataFont(size: 15))
+                                .tracking(settings.clockFontStyle.metadataTracking)
                                 .foregroundStyle(theme.primaryInk.opacity(0.62))
                         }
                     }
@@ -333,10 +335,10 @@ public struct FullscreenStandByView: View {
     private func standByStatRow(label: String, value: String, theme: ClockTheme, accent: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(settings.clockFontStyle.metadataFont(size: 12))
                 .foregroundStyle(theme.secondaryInk)
             Text(value)
-                .font(.system(size: 32, weight: .heavy, design: .rounded))
+                .font(settings.clockFontStyle.hudMetricFont(size: 32))
                 .monospacedDigit()
                 .foregroundStyle(accent ? theme.accentColor : theme.primaryInk)
                 .lineLimit(1)

@@ -36,6 +36,7 @@ public struct ClockSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 styleSection
+                appearanceSection
                 focusAndStandBySection
                 sizeSection
                 displayInfoSection
@@ -43,7 +44,6 @@ public struct ClockSettingsView: View {
                 dataStorageSection
                 cornerAndDisplaySection
                 hotKeysAndAutomationSection
-                appearanceSection
             }
             .padding(18)
         }
@@ -982,31 +982,95 @@ public struct ClockSettingsView: View {
 
     private var clockFontPickerBlock: some View {
         let activeTheme = settings.effectiveTheme()
+        let selectedFont = settings.clockFontStyle
+        let sampleDateLine = TimeSnapshot(date: Date(), calendar: settings.timezonePreset.calendar)
+            .metadataLine(showDate: true, showWeekday: true, compact: false, language: settings.appLanguage)
+            ?? L10n.t("font.previewDateShort")
+        let sampleShortDate = L10n.t("font.previewDateShort")
         let columns = [
             GridItem(.flexible(), spacing: 7),
             GridItem(.flexible(), spacing: 7),
             GridItem(.flexible(), spacing: 7)
         ]
 
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.t("menu.clockFont"))
-                .font(.system(size: 12, weight: .medium))
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text(L10n.t("menu.clockFont"))
+                    .font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Text(selectedFont.subtitleDescription)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
 
+            // Live Mini-Clock Hero Preview showing exact synchronized digits + date/weekday typography
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(activeTheme.backgroundColor)
+                RadialGradient(
+                    colors: [activeTheme.ambientGlowColor.opacity(1.3), .clear],
+                    center: .center,
+                    startRadius: 2,
+                    endRadius: 150
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                VStack(spacing: 2) {
+                    Text(sampleDateLine)
+                        .font(selectedFont.metadataFont(size: 11.5))
+                        .tracking(selectedFont.metadataTracking)
+                        .foregroundStyle(activeTheme.primaryInk.opacity(0.72))
+                        .lineLimit(1)
+
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        Text("10")
+                        Text(":")
+                            .foregroundStyle(activeTheme.accentColor)
+                            .offset(y: 38 * selectedFont.colonOffsetFactor)
+                        Text("09")
+                    }
+                    .font(selectedFont.digitFont(size: 38))
+                    .tracking(selectedFont.digitTracking)
+                    .monospacedDigit()
+                    .foregroundStyle(activeTheme.primaryInk)
+                    .lineLimit(1)
+                    .frame(height: 44)
+                }
+                .padding(.vertical, 10)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 82)
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(activeTheme.bezelBorderColor.opacity(1.2), lineWidth: 1.0)
+            )
+            .id("\(selectedFont.rawValue)-\(activeTheme.rawValue)")
+
+            // 3×2 side-by-side typography specimen cards (real date + digits rendered in each typeface)
             LazyVGrid(columns: columns, spacing: 7) {
                 ForEach(ClockFontStyle.allCases) { fontStyle in
                     let isSelected = settings.clockFontStyle == fontStyle
                     Button {
                         actions.onSelectFontStyle(fontStyle)
                     } label: {
-                        VStack(spacing: 4) {
+                        VStack(spacing: 2) {
+                            Text(sampleShortDate)
+                                .font(fontStyle.metadataFont(size: 8.5))
+                                .tracking(fontStyle.metadataTracking * 0.4)
+                                .foregroundStyle(activeTheme.primaryInk.opacity(0.62))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+
                             Text("10:09")
-                                .font(fontStyle.digitFont(size: 17))
-                                .tracking(fontStyle.digitTracking * 0.4)
+                                .font(fontStyle.digitFont(size: 20))
+                                .tracking(fontStyle.digitTracking * 0.45)
                                 .monospacedDigit()
                                 .foregroundStyle(activeTheme.primaryInk)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
-                                .frame(height: 24)
+                                .frame(height: 25)
+
                             Text(fontStyle.displayName)
                                 .font(.system(size: 9.5, weight: isSelected ? .semibold : .regular))
                                 .foregroundStyle(isSelected ? activeTheme.accentColor : Color.white.opacity(0.65))
@@ -1017,10 +1081,10 @@ public struct ClockSettingsView: View {
                         .padding(.vertical, 7)
                         .padding(.horizontal, 4)
                         .background(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .fill(activeTheme.backgroundColor)
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
                                         .strokeBorder(
                                             isSelected ? activeTheme.accentColor : Color.secondary.opacity(0.28),
                                             lineWidth: isSelected ? 1.8 : 0.8

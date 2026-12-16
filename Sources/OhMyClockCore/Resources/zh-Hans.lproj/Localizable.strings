@@ -534,6 +534,13 @@
 "font.editorialSerif" = "经典衬线";
 "font.ultraLight" = "纤细建筑";
 "font.studioMono" = "极客等宽";
+"font.previewDateShort" = "12月16日 · 周三";
+"font.desc.standByRounded" = "SF Pro Rounded · 经典饱满圆体";
+"font.desc.posterTall" = "SF Pro Compressed · 锁屏修长海报";
+"font.desc.swissClean" = "SF Pro Display · 瑞士极简黑体";
+"font.desc.editorialSerif" = "New York + 华文宋体 · 杂志衬线";
+"font.desc.ultraLight" = "SF Pro 极细 + 苹方细体 · 纤细建筑";
+"font.desc.studioMono" = "SF Mono · 精密仪表等宽";
 
 /* 打字悬浮窗吸附到时钟 */
 "hud.attachToClock" = "吸附到时钟窗口";

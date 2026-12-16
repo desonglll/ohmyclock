@@ -534,6 +534,13 @@
 "font.editorialSerif" = "Serif";
 "font.ultraLight" = "Ultra Light";
 "font.studioMono" = "Studio Mono";
+"font.previewDateShort" = "Dec 16 · Wed";
+"font.desc.standByRounded" = "SF Pro Rounded · Classic StandBy";
+"font.desc.posterTall" = "SF Pro Compressed · Tall Lock Screen";
+"font.desc.swissClean" = "SF Pro Display · Swiss Precision";
+"font.desc.editorialSerif" = "New York & Songti · Editorial Serif";
+"font.desc.ultraLight" = "SF Pro UltraLight · Minimal Loft";
+"font.desc.studioMono" = "SF Mono · Studio Instrument";
 
 /* Magnetic HUD-to-Clock Docking */
 "hud.attachToClock" = "Attach Typing HUD to Clock";

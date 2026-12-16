@@ -64,6 +64,7 @@ public struct AnalogClockView: View {
                         focusProgress: focusProgress
                     )
                 }
+                .id(settings.clockFontStyle)
             }
         }
     }
@@ -182,8 +183,8 @@ public struct AnalogClockView: View {
             let tzCenter = CGPoint(x: center.x, y: center.y - radius * 0.32)
             let resolvedTZ = context.resolve(
                 Text(tzBadge)
-                    .font(.system(size: tzFontSize, weight: .bold, design: .rounded))
-                    .tracking(0.6)
+                    .font(settings.clockFontStyle.badgeFont(size: tzFontSize))
+                    .tracking(settings.clockFontStyle.metadataTracking)
                     .foregroundStyle(theme.accentColor.opacity(0.86))
             )
             context.draw(resolvedTZ, at: tzCenter, anchor: .center)
@@ -195,7 +196,7 @@ public struct AnalogClockView: View {
             let compCenter = CGPoint(x: center.x, y: center.y + radius * 0.325)
             let resolvedText = context.resolve(
                 Text(metadata)
-                    .font(.system(size: compFontSize, weight: .semibold, design: .rounded))
+                    .font(settings.clockFontStyle.metadataFont(size: compFontSize))
                     .monospacedDigit()
                     .foregroundStyle(isFocusing ? theme.accentColor : theme.primaryInk.opacity(0.76))
             )

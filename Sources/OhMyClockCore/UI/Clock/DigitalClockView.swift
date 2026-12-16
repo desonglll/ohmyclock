@@ -60,8 +60,8 @@ public struct DigitalClockView: View {
                             HStack {
                                 if let tzBadge {
                                     Text(tzBadge)
-                                        .font(.system(size: max(8.5, fontSize * 0.16), weight: .bold, design: .rounded))
-                                        .tracking(0.6)
+                                        .font(settings.clockFontStyle.badgeFont(size: max(8.5, fontSize * 0.16)))
+                                        .tracking(settings.clockFontStyle.metadataTracking)
                                         .foregroundStyle(theme.accentColor.opacity(0.88))
                                         .padding(.top, size.height * 0.09)
                                         .padding(.leading, size.width * 0.06)
@@ -69,8 +69,8 @@ public struct DigitalClockView: View {
                                 Spacer()
                                 if !isFocusing && !settings.uses24HourFormat {
                                     Text(snapshot.meridiemText)
-                                        .font(.system(size: max(9, fontSize * 0.19), weight: .bold, design: .rounded))
-                                        .tracking(0.6)
+                                        .font(settings.clockFontStyle.badgeFont(size: max(9, fontSize * 0.19)))
+                                        .tracking(settings.clockFontStyle.metadataTracking)
                                         .foregroundStyle(theme.secondaryInk)
                                         .padding(.top, size.height * 0.10)
                                         .padding(.trailing, size.width * 0.06)
@@ -83,8 +83,8 @@ public struct DigitalClockView: View {
                     VStack(spacing: hasMetadata ? max(1, size.height * 0.015) : 0) {
                         if let metadata {
                             Text(metadata)
-                                .font(.system(size: metaFontSize, weight: .semibold, design: .rounded))
-                                .tracking(0.5)
+                                .font(settings.clockFontStyle.metadataFont(size: metaFontSize))
+                                .tracking(settings.clockFontStyle.metadataTracking)
                                 .foregroundStyle(isFocusing ? theme.accentColor.opacity(0.90) : theme.primaryInk.opacity(0.68))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)
@@ -149,6 +149,7 @@ public struct DigitalClockView: View {
                     }
                 }
                 .frame(width: size.width, height: size.height)
+                .id(settings.clockFontStyle)
             }
         }
     }

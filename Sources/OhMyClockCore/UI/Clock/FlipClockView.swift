@@ -72,8 +72,8 @@ public struct FlipClockView: View {
                                 Text(metadata)
                                     .foregroundStyle(isFocusing ? theme.accentColor.opacity(0.92) : theme.primaryInk.opacity(0.68))
                             }
-                            .font(.system(size: metaSize, weight: .semibold, design: .rounded))
-                            .tracking(0.5)
+                            .font(settings.clockFontStyle.metadataFont(size: metaSize))
+                            .tracking(settings.clockFontStyle.metadataTracking)
                             .lineLimit(1)
                         }
 
@@ -141,6 +141,7 @@ public struct FlipClockView: View {
                     }
                 }
                 .frame(width: size.width, height: size.height)
+                .id(settings.clockFontStyle)
             }
         }
     }
@@ -205,7 +206,7 @@ public struct FlipClockView: View {
                 VStack {
                     HStack {
                         Text(badge)
-                            .font(.system(size: max(8, fontSize * 0.17), weight: .bold, design: .rounded))
+                            .font(settings.clockFontStyle.badgeFont(size: max(8, fontSize * 0.17)))
                             .foregroundStyle(theme.accentColor.opacity(0.85))
                             .padding(.top, max(4, height * 0.07))
                             .padding(.leading, max(5, width * 0.08))

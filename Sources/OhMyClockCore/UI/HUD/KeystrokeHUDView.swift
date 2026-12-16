@@ -178,26 +178,26 @@ public struct KeystrokeHUDView: View {
 
             HStack(spacing: 5) {
                 Text("\(metrics.currentKPM)")
-                    .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                    .font(settings.clockFontStyle.hudMetricFont(size: 13.5))
                     .monospacedDigit()
                     .foregroundStyle(isActive ? theme.primaryInk : theme.primaryInk.opacity(0.75))
                     .contentTransition(.numericText())
 
                 Text("KPM")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .font(settings.clockFontStyle.badgeFont(size: 10.5))
                     .foregroundStyle(theme.secondaryInk)
 
                 Text("·")
                     .foregroundStyle(theme.secondaryInk.opacity(0.7))
 
                 Text("\(metrics.currentWPM)")
-                    .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                    .font(settings.clockFontStyle.hudMetricFont(size: 13.5))
                     .monospacedDigit()
                     .foregroundStyle(isActive ? theme.primaryInk : theme.primaryInk.opacity(0.75))
                     .contentTransition(.numericText())
 
                 Text("WPM")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .font(settings.clockFontStyle.badgeFont(size: 10.5))
                     .foregroundStyle(theme.secondaryInk)
             }
         }
