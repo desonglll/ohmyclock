@@ -114,7 +114,7 @@ brew upgrade --cask ohmyclock
 ### Option 2: Download Prebuilt App
 
 Grab the **signed & Apple Notarized** `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
-1. Open `ohmyclock-v1.2.1-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.2.1-macos-arm64.zip`).
+1. Open `ohmyclock-v1.2.2-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.2.2-macos-arm64.zip`).
 2. Launch directly — no quarantine bypass required.
 
 ### Option 3: Build from Source

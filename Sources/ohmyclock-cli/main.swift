@@ -82,6 +82,9 @@ enum OhMyClockCLI {
         case "settings", "preferences", "prefs":
             sendURL("ohmyclock://settings", appURL: appURL)
 
+        case "doctor", "debug":
+            runDoctor(appURL: appURL)
+
         default:
             fputs("Unknown command '\(command)'. Run 'ohmyclock --help' for usage.\n", stderr)
             Darwin.exit(1)
@@ -153,6 +156,45 @@ enum OhMyClockCLI {
         }
     }
 
+    private static func runDoctor(appURL: URL?) {
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        print("ohmyclock doctor")
+        print("  macOS:           \(os)")
+        print("  Version:         \(resolveVersion(appURL: appURL))")
+        print("  App bundle:      \(appURL?.path ?? "NOT FOUND")")
+        if let appURL {
+            let resBundle = appURL
+                .appendingPathComponent("Contents/Resources/ohmyclock_OhMyClockCore.bundle")
+            print("  Resource bundle: \(FileManager.default.fileExists(atPath: resBundle.path) ? "OK" : "MISSING")")
+            print("  spctl check:     \(captureOutput("/usr/sbin/spctl", ["-a", "-vvv", appURL.path]))")
+        }
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        print("  Running PIDs:    \(running.isEmpty ? "none" : running.map { "\($0.processIdentifier)" }.joined(separator: ", "))")
+        print("  Tip: To see live crash/stdout logs, run:")
+        if let appURL {
+            print("    \"\(appURL.path)/Contents/MacOS/ohmyclock\"")
+        }
+    }
+
+    private static func captureOutput(_ executable: String, _ args: [String]) -> String {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: executable)
+        p.arguments = args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = pipe
+        do {
+            try p.run()
+            p.waitUntilExit()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            return String(decoding: data, as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: "\n", with: " | ")
+        } catch {
+            return "error: \(error.localizedDescription)"
+        }
+    }
+
     private static func printHelp() {
         print("""
         ohmyclock — StandBy-inspired floating clock & typing analytics CLI
@@ -168,6 +210,7 @@ enum OhMyClockCLI {
           ohmyclock theme <standByClassic|nightRed|warmAmber|graphite>
           ohmyclock insights                 Open Typing Insights dashboard
           ohmyclock settings                 Open Preferences window
+          ohmyclock doctor                   Print diagnostic info (macOS, bundle, Gatekeeper)
           ohmyclock quit                     Quit ohmyclock
           ohmyclock --version                Print version
           ohmyclock --help                   Show this help

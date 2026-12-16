@@ -16,7 +16,7 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
-    /// Resolves to the concrete `.lproj` folder name inside `Bundle.module`.
+    /// Resolves to the concrete `.lproj` folder name inside our resource bundle.
     public var resolvedLprojCode: String {
         switch self {
         case .zhHans:
@@ -30,11 +30,38 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
-/// Thin localization facade over standard Apple `.lproj/Localizable.strings` bundled via SwiftPM `Bundle.module`.
-/// Avoids third-party macro/codegen dependencies while supporting instant runtime language switching.
+private final class OhMyClockResourceBundleFinder {}
+
+/// Thin, crash-proof localization facade over standard Apple `.lproj/Localizable.strings`.
+/// Avoids SwiftPM's auto-generated `Bundle.module` accessor, which hardcodes the local build path
+/// and calls `fatalError` when the resource bundle lives inside `.app/Contents/Resources/`.
 public enum L10n {
+    private static let bundleName = "ohmyclock_OhMyClockCore"
     private static let lock = NSLock()
     private nonisolated(unsafe) static var activeLanguage: AppLanguage = .system
+
+    /// Safely resolves `ohmyclock_OhMyClockCore.bundle` across `.app` bundles (`Contents/Resources/`),
+    /// SwiftPM CLI runs, and `swift test` without ever calling `fatalError`.
+    public static let resourceBundle: Bundle = {
+        let candidates: [URL?] = [
+            // 1. Standard signed macOS .app bundle location (`ohmyclock.app/Contents/Resources/`)
+            Bundle.main.resourceURL?.appendingPathComponent("\(bundleName).bundle"),
+            // 2. Executable sibling / app root fallback
+            Bundle.main.bundleURL.appendingPathComponent("\(bundleName).bundle"),
+            Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("\(bundleName).bundle"),
+            // 3. `swift test` / XCTest bundle locations
+            Bundle(for: OhMyClockResourceBundleFinder.self).resourceURL?.appendingPathComponent("\(bundleName).bundle"),
+            Bundle(for: OhMyClockResourceBundleFinder.self).bundleURL.appendingPathComponent("\(bundleName).bundle"),
+            Bundle(for: OhMyClockResourceBundleFinder.self).bundleURL.deletingLastPathComponent().appendingPathComponent("\(bundleName).bundle")
+        ]
+
+        for candidate in candidates.compactMap({ $0 }) {
+            if let bundle = Bundle(url: candidate) {
+                return bundle
+            }
+        }
+        return Bundle.main
+    }()
 
     public static var currentLanguage: AppLanguage {
         lock.withLock { activeLanguage }
@@ -48,7 +75,7 @@ public enum L10n {
     public static func t(_ key: String, language: AppLanguage? = nil) -> String {
         let resolved = (language ?? currentLanguage).resolvedLprojCode
         for candidate in [resolved, resolved.lowercased()] {
-            if let path = Bundle.module.path(forResource: candidate, ofType: "lproj"),
+            if let path = resourceBundle.path(forResource: candidate, ofType: "lproj"),
                let bundle = Bundle(path: path) {
                 let value = bundle.localizedString(forKey: key, value: nil, table: nil)
                 if value != key {
@@ -56,7 +83,7 @@ public enum L10n {
                 }
             }
         }
-        return Bundle.module.localizedString(forKey: key, value: key, table: nil)
+        return resourceBundle.localizedString(forKey: key, value: key, table: nil)
     }
 
     /// Formats a localized string with arguments.
