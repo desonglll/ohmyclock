@@ -525,3 +525,20 @@
 "audioGlow.permissionHint" = "Allow \"System Audio Recording Only\" in Privacy & Security to react to music.";
 "audioGlow.openSettings" = "Open Settings";
 "audioGlow.unsupportedOS" = "System audio capture requires macOS 14.2 or later.";
+
+/* Clock Typography */
+"menu.clockFont" = "Clock Font";
+"font.standByRounded" = "StandBy";
+"font.posterTall" = "Poster Tall";
+"font.swissClean" = "Swiss";
+"font.editorialSerif" = "Serif";
+"font.ultraLight" = "Ultra Light";
+"font.studioMono" = "Studio Mono";
+
+/* Magnetic HUD-to-Clock Docking */
+"hud.attachToClock" = "Attach Typing HUD to Clock";
+"hud.alignMenu" = "HUD Alignment on Clock";
+"hud.alignLabel" = "Alignment";
+"hud.align.leading" = "Left";
+"hud.align.center" = "Center";
+"hud.align.trailing" = "Right";

@@ -556,6 +556,9 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
     public var customHotKeys: [String: HotKeyBinding]
     public var enableAudioGlow: Bool
     public var audioGlowIntensity: AudioGlowIntensity
+    public var clockFontStyle: ClockFontStyle
+    public var hudAttachedToClock: Bool
+    public var hudClockAlignment: HUDClockAlignment
 
     public init(
         style: ClockStyle = .digital,
@@ -598,7 +601,10 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
         ergonomicBreakInterval: ErgonomicBreakInterval = .off,
         customHotKeys: [String: HotKeyBinding] = [:],
         enableAudioGlow: Bool = false,
-        audioGlowIntensity: AudioGlowIntensity = .balanced
+        audioGlowIntensity: AudioGlowIntensity = .balanced,
+        clockFontStyle: ClockFontStyle = .standByRounded,
+        hudAttachedToClock: Bool = true,
+        hudClockAlignment: HUDClockAlignment = .trailing
     ) {
         self.style = style
         self.clockScale = clockScale
@@ -641,6 +647,9 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
         self.customHotKeys = customHotKeys
         self.enableAudioGlow = enableAudioGlow
         self.audioGlowIntensity = audioGlowIntensity
+        self.clockFontStyle = clockFontStyle
+        self.hudAttachedToClock = hudAttachedToClock
+        self.hudClockAlignment = hudClockAlignment
     }
 
     public init(from decoder: Decoder) throws {
@@ -686,6 +695,9 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
         self.customHotKeys = try c.decodeIfPresent([String: HotKeyBinding].self, forKey: .customHotKeys) ?? [:]
         self.enableAudioGlow = try c.decodeIfPresent(Bool.self, forKey: .enableAudioGlow) ?? false
         self.audioGlowIntensity = try c.decodeIfPresent(AudioGlowIntensity.self, forKey: .audioGlowIntensity) ?? .balanced
+        self.clockFontStyle = try c.decodeIfPresent(ClockFontStyle.self, forKey: .clockFontStyle) ?? .standByRounded
+        self.hudAttachedToClock = try c.decodeIfPresent(Bool.self, forKey: .hudAttachedToClock) ?? true
+        self.hudClockAlignment = try c.decodeIfPresent(HUDClockAlignment.self, forKey: .hudClockAlignment) ?? .trailing
     }
 }
 

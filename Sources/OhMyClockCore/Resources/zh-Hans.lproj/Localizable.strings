@@ -525,3 +525,20 @@
 "audioGlow.permissionHint" = "请在「隐私与安全性 → 仅系统音频录制」中允许 ohmyclock 读取音频电平。";
 "audioGlow.openSettings" = "前往授权";
 "audioGlow.unsupportedOS" = "系统音频律动需要 macOS 14.2 及以上版本。";
+
+/* 时钟字体样式 */
+"menu.clockFont" = "时钟字体";
+"font.standByRounded" = "圆润经典";
+"font.posterTall" = "修长海报";
+"font.swissClean" = "极简现代";
+"font.editorialSerif" = "经典衬线";
+"font.ultraLight" = "纤细建筑";
+"font.studioMono" = "极客等宽";
+
+/* 打字悬浮窗吸附到时钟 */
+"hud.attachToClock" = "吸附到时钟窗口";
+"hud.alignMenu" = "打字条对齐位置";
+"hud.alignLabel" = "对齐位置";
+"hud.align.leading" = "靠左";
+"hud.align.center" = "居中";
+"hud.align.trailing" = "靠右";

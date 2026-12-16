@@ -19,9 +19,12 @@ public struct ClockWindowActions {
     public let onToggleAlwaysOnTop: () -> Void
     public let onDockToCorner: (ScreenCorner) -> Void
     public let onDockHUDToCorner: (ScreenCorner) -> Void
+    public let onToggleHUDAttachToClock: () -> Void
+    public let onSelectHUDClockAlignment: (HUDClockAlignment) -> Void
     public let onSelectSize: (ClockSize) -> Void
     public let onSelectScale: (Double) -> Void
     public let onSelectTheme: (ClockTheme) -> Void
+    public let onSelectFontStyle: (ClockFontStyle) -> Void
     public let onToggle24Hour: () -> Void
     public let onToggleSeconds: () -> Void
     public let onToggleDate: () -> Void
@@ -86,9 +89,12 @@ public struct ClockWindowActions {
         onToggleAlwaysOnTop: @escaping () -> Void,
         onDockToCorner: @escaping (ScreenCorner) -> Void,
         onDockHUDToCorner: @escaping (ScreenCorner) -> Void,
+        onToggleHUDAttachToClock: @escaping () -> Void,
+        onSelectHUDClockAlignment: @escaping (HUDClockAlignment) -> Void,
         onSelectSize: @escaping (ClockSize) -> Void,
         onSelectScale: @escaping (Double) -> Void,
         onSelectTheme: @escaping (ClockTheme) -> Void,
+        onSelectFontStyle: @escaping (ClockFontStyle) -> Void,
         onToggle24Hour: @escaping () -> Void,
         onToggleSeconds: @escaping () -> Void,
         onToggleDate: @escaping () -> Void,
@@ -152,9 +158,12 @@ public struct ClockWindowActions {
         self.onToggleAlwaysOnTop = onToggleAlwaysOnTop
         self.onDockToCorner = onDockToCorner
         self.onDockHUDToCorner = onDockHUDToCorner
+        self.onToggleHUDAttachToClock = onToggleHUDAttachToClock
+        self.onSelectHUDClockAlignment = onSelectHUDClockAlignment
         self.onSelectSize = onSelectSize
         self.onSelectScale = onSelectScale
         self.onSelectTheme = onSelectTheme
+        self.onSelectFontStyle = onSelectFontStyle
         self.onToggle24Hour = onToggle24Hour
         self.onToggleSeconds = onToggleSeconds
         self.onToggleDate = onToggleDate
@@ -509,6 +518,27 @@ public struct ClockRootView: View {
                 Text(L10n.t("typing.metricsToggle"))
             }
 
+            Toggle(isOn: Binding(
+                get: { settings.hudAttachedToClock },
+                set: { _ in actions.onToggleHUDAttachToClock() }
+            )) {
+                Text(L10n.t("hud.attachToClock"))
+            }
+
+            Menu(L10n.t("hud.alignMenu")) {
+                ForEach(HUDClockAlignment.allCases) { align in
+                    Button {
+                        actions.onSelectHUDClockAlignment(align)
+                    } label: {
+                        if settings.hudAttachedToClock && settings.hudClockAlignment == align {
+                            Label(align.displayName, systemImage: "checkmark")
+                        } else {
+                            Label(align.displayName, systemImage: align.symbolName)
+                        }
+                    }
+                }
+            }
+
             Menu(L10n.t("clearData.menuTitle")) {
                 Button(L10n.t("clearData.scope.last24h")) {
                     actions.onRequestClearData(.last24Hours)
@@ -558,6 +588,20 @@ public struct ClockRootView: View {
                         Label(theme.displayName, systemImage: "checkmark")
                     } else {
                         Text(theme.displayName)
+                    }
+                }
+            }
+        }
+
+        Menu(L10n.t("menu.clockFont")) {
+            ForEach(ClockFontStyle.allCases) { fontStyle in
+                Button {
+                    actions.onSelectFontStyle(fontStyle)
+                } label: {
+                    if settings.clockFontStyle == fontStyle {
+                        Label(fontStyle.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(fontStyle.displayName)
                     }
                 }
             }

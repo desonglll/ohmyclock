@@ -80,6 +80,13 @@ enum OhMyClockCLI {
             }
             sendURL("ohmyclock://theme?name=\(name)", appURL: appURL)
 
+        case "font", "typography":
+            guard let name = args.dropFirst().first else {
+                fputs("Missing font style. Try: ohmyclock font rounded | tall | swiss | serif | light | mono\n", stderr)
+                Darwin.exit(1)
+            }
+            sendURL("ohmyclock://font?name=\(name)", appURL: appURL)
+
         case "insights", "stats":
             sendURL("ohmyclock://insights", appURL: appURL)
 
@@ -213,6 +220,7 @@ enum OhMyClockCLI {
           ohmyclock clock [show|hide|toggle] Show or hide floating clock
           ohmyclock style <digital|analog|flip>
           ohmyclock theme <standByClassic|nightRed|warmAmber|graphite>
+          ohmyclock font <rounded|tall|swiss|serif|light|mono>
           ohmyclock insights                 Open Typing Insights dashboard
           ohmyclock settings                 Open Preferences window
           ohmyclock doctor                   Print diagnostic info (macOS, bundle, Gatekeeper)

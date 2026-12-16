@@ -288,12 +288,31 @@ public struct MenuBarMenuView: View {
                 }
             }
 
+            Toggle(L10n.t("hud.attachToClock"), isOn: Binding(
+                get: { settings.hudAttachedToClock },
+                set: { _ in actions.onToggleHUDAttachToClock() }
+            ))
+
+            Menu(L10n.t("hud.alignMenu")) {
+                ForEach(HUDClockAlignment.allCases) { align in
+                    Button {
+                        actions.onSelectHUDClockAlignment(align)
+                    } label: {
+                        if settings.hudAttachedToClock && settings.hudClockAlignment == align {
+                            Label(align.displayName, systemImage: "checkmark")
+                        } else {
+                            Label(align.displayName, systemImage: align.symbolName)
+                        }
+                    }
+                }
+            }
+
             Menu(L10n.t("menu.hudCorner")) {
                 ForEach(ScreenCorner.allCases) { corner in
                     Button {
                         actions.onDockHUDToCorner(corner)
                     } label: {
-                        if settings.hudCorner == corner {
+                        if !settings.hudAttachedToClock && settings.hudCorner == corner {
                             Label(corner.displayName, systemImage: "checkmark")
                         } else {
                             Text(corner.displayName)
@@ -373,6 +392,15 @@ public struct MenuBarMenuView: View {
         )) {
             ForEach(ClockTheme.allCases) { theme in
                 Text(theme.displayName).tag(theme)
+            }
+        }
+
+        Picker(L10n.t("menu.clockFont"), selection: Binding(
+            get: { settings.clockFontStyle },
+            set: { actions.onSelectFontStyle($0) }
+        )) {
+            ForEach(ClockFontStyle.allCases) { fontStyle in
+                Text(fontStyle.displayName).tag(fontStyle)
             }
         }
 

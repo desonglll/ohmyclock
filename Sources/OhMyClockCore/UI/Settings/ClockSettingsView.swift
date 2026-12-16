@@ -525,19 +525,44 @@ public struct ClockSettingsView: View {
                 if settings.enableKeyCastr || settings.showTypingMetrics {
                     Divider()
 
-                    HStack(spacing: 6) {
-                        Text(L10n.t("menu.hudCorner"))
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        ForEach(ScreenCorner.allCases) { corner in
-                            let isSelected = settings.hudCorner == corner
-                            Button(corner.shortDisplayName) {
-                                actions.onDockHUDToCorner(corner)
+                    Toggle(L10n.t("hud.attachToClock"), isOn: Binding(
+                        get: { settings.hudAttachedToClock },
+                        set: { _ in actions.onToggleHUDAttachToClock() }
+                    ))
+
+                    if settings.hudAttachedToClock {
+                        HStack(spacing: 8) {
+                            Text(L10n.t("hud.alignLabel"))
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Picker(L10n.t("hud.alignLabel"), selection: Binding(
+                                get: { settings.hudClockAlignment },
+                                set: { actions.onSelectHUDClockAlignment($0) }
+                            )) {
+                                ForEach(HUDClockAlignment.allCases) { align in
+                                    Text(align.displayName).tag(align)
+                                }
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.mini)
-                            .tint(isSelected ? settings.theme.accentColor : nil)
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            .frame(width: 186)
+                        }
+                    } else {
+                        HStack(spacing: 6) {
+                            Text(L10n.t("menu.hudCorner"))
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            ForEach(ScreenCorner.allCases) { corner in
+                                let isSelected = settings.hudCorner == corner
+                                Button(corner.shortDisplayName) {
+                                    actions.onDockHUDToCorner(corner)
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.mini)
+                                .tint(isSelected ? settings.theme.accentColor : nil)
+                            }
                         }
                     }
                 }
@@ -853,6 +878,10 @@ public struct ClockSettingsView: View {
 
                 Divider()
 
+                clockFontPickerBlock
+
+                Divider()
+
                 audioGlowControlBlock
 
                 Divider()
@@ -946,6 +975,60 @@ public struct ClockSettingsView: View {
                         .controlSize(.small)
                         .disabled(updateChecker.status == .checking)
                     }
+                }
+            }
+        }
+    }
+
+    private var clockFontPickerBlock: some View {
+        let activeTheme = settings.effectiveTheme()
+        let columns = [
+            GridItem(.flexible(), spacing: 7),
+            GridItem(.flexible(), spacing: 7),
+            GridItem(.flexible(), spacing: 7)
+        ]
+
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(L10n.t("menu.clockFont"))
+                .font(.system(size: 12, weight: .medium))
+
+            LazyVGrid(columns: columns, spacing: 7) {
+                ForEach(ClockFontStyle.allCases) { fontStyle in
+                    let isSelected = settings.clockFontStyle == fontStyle
+                    Button {
+                        actions.onSelectFontStyle(fontStyle)
+                    } label: {
+                        VStack(spacing: 4) {
+                            Text("10:09")
+                                .font(fontStyle.digitFont(size: 17))
+                                .tracking(fontStyle.digitTracking * 0.4)
+                                .monospacedDigit()
+                                .foregroundStyle(activeTheme.primaryInk)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
+                                .frame(height: 24)
+                            Text(fontStyle.displayName)
+                                .font(.system(size: 9.5, weight: isSelected ? .semibold : .regular))
+                                .foregroundStyle(isSelected ? activeTheme.accentColor : Color.white.opacity(0.65))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .padding(.horizontal, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(activeTheme.backgroundColor)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .strokeBorder(
+                                            isSelected ? activeTheme.accentColor : Color.secondary.opacity(0.28),
+                                            lineWidth: isSelected ? 1.8 : 0.8
+                                        )
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }

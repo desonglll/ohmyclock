@@ -38,6 +38,8 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
 
     private var isProgrammaticClockUpdate = false
     private var isProgrammaticHUDUpdate = false
+    private var lastHUDHorizontalAlignment: HorizontalAlignment = .trailing
+    private var lastHUDKeyOnTop: Bool = true
     private var hudShadowRefreshTask: Task<Void, Never>?
     private var hourlyPulseTask: Task<Void, Never>?
     private var focusCompletionDismissTask: Task<Void, Never>?
@@ -94,6 +96,12 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         onDockHUDToCorner: { [weak self] corner in
             self?.dockHUD(to: corner, animated: true)
         },
+        onToggleHUDAttachToClock: { [weak self] in
+            self?.toggleHUDAttachToClock()
+        },
+        onSelectHUDClockAlignment: { [weak self] alignment in
+            self?.selectHUDClockAlignment(alignment)
+        },
         onSelectSize: { [weak self] size in
             self?.selectSize(size)
         },
@@ -102,6 +110,9 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         },
         onSelectTheme: { [weak self] theme in
             self?.selectTheme(theme)
+        },
+        onSelectFontStyle: { [weak self] fontStyle in
+            self?.selectFontStyle(fontStyle)
         },
         onToggle24Hour: { [weak self] in
             self?.toggle24HourFormat()
@@ -302,6 +313,9 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         floatingPanel.onDoubleClick = { [weak self] in
             self?.toggleStyle()
         }
+        floatingPanel.onDragMoved = { [weak self] in
+            self?.syncAttachedHUDDuringClockDrag()
+        }
         floatingPanel.onDragFinished = { [weak self] in
             self?.finishClockDrag()
         }
@@ -345,11 +359,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         registerGlobalHotKeys()
         configureIdleStandByMonitor()
 
-        ghostController.configure(
-            enabled: settings.enableGhostMode,
-            panel: floatingPanel,
-            baseOpacity: settings.windowOpacity
-        )
+        configureGhostMode()
 
         keyMonitor.onDisplayStateChanged = { [weak self] in
             self?.syncKeyHUDState()
@@ -618,6 +628,26 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         syncKeyHUDState()
     }
 
+    public func toggleHUDAttachToClock() {
+        if settings.hudAttachedToClock {
+            settings.hudAttachedToClock = false
+            if let keyHUDPanel {
+                settings.hudCorner = nil
+                settings.hudCustomOrigin = keyHUDPanel.frame.origin
+            }
+        } else {
+            settings.attachHUDToClock()
+            updateHUDGeometry(animated: true)
+        }
+        syncKeyHUDState()
+    }
+
+    public func selectHUDClockAlignment(_ alignment: HUDClockAlignment) {
+        settings.attachHUDToClock(alignment: alignment)
+        updateHUDGeometry(animated: true)
+        syncKeyHUDState()
+    }
+
     public func selectSize(_ size: ClockSize) {
         selectScale(size.scaleValue, animated: true)
     }
@@ -633,6 +663,10 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         settings.theme = theme
         panel?.invalidateShadow()
         keyHUDPanel?.invalidateShadow()
+    }
+
+    public func selectFontStyle(_ fontStyle: ClockFontStyle) {
+        settings.clockFontStyle = fontStyle
     }
 
     public func toggle24HourFormat() {
@@ -835,11 +869,51 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
 
     public func toggleGhostMode() {
         settings.enableGhostMode.toggle()
+        configureGhostMode()
+    }
+
+    private func configureGhostMode() {
         ghostController.configure(
             enabled: settings.enableGhostMode,
             panel: panel,
+            hudPanel: keyHUDPanel,
+            hudHitRectProvider: { [weak self] in
+                self?.visibleHUDHitRect()
+            },
+            hudBaseIgnoresMouseEvents: { [weak self] in
+                guard let self else { return true }
+                return self.keyMonitor.isPrivacyPaused || !self.settings.showTypingMetrics
+            },
             baseOpacity: settings.windowOpacity
         )
+    }
+
+    /// Computes the actual visible capsule rect inside `keyHUDPanel` so Ghost Mode triggers strictly
+    /// when the cursor nears the visible KPM / KeyCastr / Easter Egg pills rather than empty transparent padding.
+    private func visibleHUDHitRect() -> CGRect? {
+        guard let keyHUDPanel, keyHUDPanel.isVisible else { return nil }
+        let frame = keyHUDPanel.frame
+        let notPaused = !keyMonitor.isPrivacyPaused
+        let hasKeyPill = notPaused && settings.enableKeyCastr && keyMonitor.displayState.isVisible && !keyMonitor.displayState.text.isEmpty
+        let hasEgg = settings.enableEasterEggs && easterEggs.isVisible
+        let hasMetrics = notPaused && settings.showTypingMetrics
+
+        // If an ephemeral key pill or Easter egg is currently visible, use the full HUD stack height
+        if hasKeyPill || hasEgg {
+            return frame
+        }
+        guard hasMetrics else { return nil }
+
+        // Only the KPM/WPM capsule is visible (~176 × 34 pt) aligned inside `frame`
+        let pillWidth = min(frame.width, 186)
+        let pillHeight = min(frame.height, 36)
+        let x: CGFloat = switch lastHUDHorizontalAlignment {
+        case .leading: frame.minX
+        case .trailing: frame.maxX - pillWidth
+        default: frame.midX - pillWidth * 0.5
+        }
+        let y: CGFloat = lastHUDKeyOnTop ? frame.minY : (frame.maxY - pillHeight)
+        return CGRect(x: x, y: y, width: pillWidth, height: pillHeight)
     }
 
     public func toggleLaunchAtLogin() {
@@ -1063,6 +1137,8 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
             selectStyle(style)
         case .setTheme(let theme):
             selectTheme(theme)
+        case .setFontStyle(let fontStyle):
+            selectFontStyle(fontStyle)
         case .openInsights:
             openTypingInsights()
         case .openSettings:
@@ -1437,6 +1513,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
                 updateHUDGeometry(animated: true)
                 syncKeyMonitorConfiguration()
                 audioMonitor.configure(enabled: settings.enableAudioGlow)
+                configureGhostMode()
             }
             let verb = mode == .merge ? L10n.t("alert.import.verbMerged") : L10n.t("alert.import.verbReplaced")
             presentAlert(
@@ -1478,7 +1555,8 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
     }
 
     private func setupKeyHUDPanel() {
-        let hudFrame = computeInitialHUDFrame()
+        let initial = computeInitialHUDLayout()
+        let hudFrame = initial.frame
         let hudPanel = KeystrokeHUDPanel(contentRect: hudFrame)
         hudPanel.delegate = self
         hudPanel.onDoubleClick = { [weak self] in
@@ -1488,14 +1566,16 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
             self?.finishHUDDrag()
         }
 
-        let (hAlign, keyOnTop) = hudContentAlignment(for: hudFrame)
+        lastHUDHorizontalAlignment = initial.horizontalAlignment
+        lastHUDKeyOnTop = initial.keyOnTop
+
         let hudView = KeystrokeHUDView(
             settings: settings,
             keyMonitor: keyMonitor,
             easterEggs: easterEggs,
             actions: actions,
-            horizontalAlignment: hAlign,
-            showKeystrokeOnTop: keyOnTop
+            horizontalAlignment: initial.horizontalAlignment,
+            showKeystrokeOnTop: initial.keyOnTop
         )
         let hosting = NSHostingView(rootView: hudView)
         hosting.frame = NSRect(origin: .zero, size: hudFrame.size)
@@ -1507,27 +1587,46 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         self.keyHUDHostingView = hosting
     }
 
-    private func computeInitialHUDFrame() -> CGRect {
+    private func computeInitialHUDLayout() -> (frame: CGRect, horizontalAlignment: HorizontalAlignment, keyOnTop: Bool) {
         let targetSize = settings.currentHUDWindowSize
+        if settings.hudAttachedToClock, let clockPanel = panel {
+            let screen = clockPanel.screen ?? activeClockScreen() ?? NSScreen.main ?? NSScreen.screens.first
+            let visibleFrame = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+            let layout = HUDClockAlignment.attachedHUDLayout(
+                hudSize: targetSize,
+                clockFrame: clockPanel.frame,
+                in: visibleFrame,
+                alignment: settings.hudClockAlignment
+            )
+            return (layout.frame, settings.hudClockAlignment.swiftUIAlignment, layout.placeAbove)
+        }
+
         let visibleFrame = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
             ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
 
+        let frame: CGRect
         if let corner = settings.hudCorner {
-            return corner.frame(for: targetSize, in: visibleFrame, margin: cornerMargin)
-        }
-
-        if let customOrigin = settings.hudCustomOrigin {
+            frame = corner.frame(for: targetSize, in: visibleFrame, margin: cornerMargin)
+        } else if let customOrigin = settings.hudCustomOrigin {
             let proposed = CGRect(origin: customOrigin, size: targetSize)
             let screen = NSScreen.screens.first { $0.frame.intersects(proposed) } ?? NSScreen.main ?? NSScreen.screens.first
             let bounds = screen?.visibleFrame ?? visibleFrame
-            return ScreenCorner.resizedFrame(from: proposed, to: targetSize, clampedTo: bounds, margin: 12)
+            frame = ScreenCorner.resizedFrame(from: proposed, to: targetSize, clampedTo: bounds, margin: 12)
+        } else {
+            frame = ScreenCorner.bottomLeft.frame(for: targetSize, in: visibleFrame, margin: cornerMargin)
         }
 
-        return ScreenCorner.bottomLeft.frame(for: targetSize, in: visibleFrame, margin: cornerMargin)
+        let (hAlign, keyOnTop) = hudContentAlignment(for: frame)
+        return (frame, hAlign, keyOnTop)
     }
 
     private func updateHUDGeometry(animated: Bool) {
         guard let keyHUDPanel else { return }
+        if settings.hudAttachedToClock, let panel {
+            syncAttachedHUD(to: panel.frame, on: panel.screen ?? activeClockScreen(), animated: animated)
+            return
+        }
+
         let targetSize = settings.currentHUDWindowSize
         let visibleFrame = (keyHUDPanel.screen ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
             ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
@@ -1545,8 +1644,36 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
             settings.hudCustomOrigin = targetFrame.origin
         }
 
-        updateHUDRootAlignment(for: targetFrame)
+        let (hAlign, keyOnTop) = hudContentAlignment(for: targetFrame)
+        updateHUDRootAlignment(horizontal: hAlign, keyOnTop: keyOnTop)
         setHUDFrame(targetFrame, animated: animated)
+    }
+
+    private func syncAttachedHUDDuringClockDrag() {
+        guard settings.hudAttachedToClock, let panel else { return }
+        let targetScreen = panel.screen
+            ?? NSScreen.screens.first { $0.frame.intersects(panel.frame) }
+            ?? NSScreen.main
+            ?? NSScreen.screens.first
+        syncAttachedHUD(to: panel.frame, on: targetScreen, animated: false)
+    }
+
+    private func syncAttachedHUD(to clockFrame: CGRect, on targetScreen: NSScreen?, animated: Bool) {
+        guard keyHUDPanel != nil else { return }
+        let visibleFrame = (targetScreen ?? activeClockScreen() ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
+            ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let targetSize = settings.currentHUDWindowSize
+        let layout = HUDClockAlignment.attachedHUDLayout(
+            hudSize: targetSize,
+            clockFrame: clockFrame,
+            in: visibleFrame,
+            alignment: settings.hudClockAlignment
+        )
+        updateHUDRootAlignment(
+            horizontal: settings.hudClockAlignment.swiftUIAlignment,
+            keyOnTop: layout.placeAbove
+        )
+        setHUDFrame(layout.frame, animated: animated)
     }
 
     private func setHUDFrame(_ targetFrame: CGRect, animated: Bool) {
@@ -1582,8 +1709,15 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
     }
 
     private func updateHUDRootAlignment(for frame: CGRect) {
-        guard let keyHUDHostingView else { return }
         let (hAlign, keyOnTop) = hudContentAlignment(for: frame)
+        updateHUDRootAlignment(horizontal: hAlign, keyOnTop: keyOnTop)
+    }
+
+    private func updateHUDRootAlignment(horizontal hAlign: HorizontalAlignment, keyOnTop: Bool) {
+        guard let keyHUDHostingView else { return }
+        guard hAlign != lastHUDHorizontalAlignment || keyOnTop != lastHUDKeyOnTop else { return }
+        lastHUDHorizontalAlignment = hAlign
+        lastHUDKeyOnTop = keyOnTop
         keyHUDHostingView.rootView = KeystrokeHUDView(
             settings: settings,
             keyMonitor: keyMonitor,
@@ -1602,8 +1736,9 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         let shouldShowEasterEgg = settings.enableEasterEggs && easterEggs.isVisible
 
         if shouldShowMetrics || shouldShowKeystroke || shouldShowEasterEgg {
-            // Draggable when KPM pill is shown; pure click-through when only ephemeral KeyCastr/EasterEgg is active.
-            keyHUDPanel.ignoresMouseEvents = !shouldShowMetrics
+            // Draggable when KPM pill is shown (unless Ghost Mode is actively hiding it);
+            // pure click-through when only ephemeral KeyCastr/EasterEgg is active.
+            keyHUDPanel.ignoresMouseEvents = !shouldShowMetrics || ghostController.isHUDGhosting
             keyHUDPanel.level = settings.isAlwaysOnTop ? .floating : .normal
             keyHUDPanel.orderFrontRegardless()
             refreshHUDShadow()
@@ -1707,6 +1842,11 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
             isProgrammaticClockUpdate = false
             panel.invalidateShadow()
         }
+
+        if settings.hudAttachedToClock {
+            let targetScreen = NSScreen.screens.first { $0.frame.intersects(targetFrame) } ?? activeClockScreen()
+            syncAttachedHUD(to: targetFrame, on: targetScreen, animated: animated)
+        }
     }
 
     private static func configureTransparentLayer(for view: NSView) {
@@ -1777,27 +1917,62 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
     private func finishHUDDrag() {
         guard let keyHUDPanel, !isProgrammaticHUDUpdate else { return }
         let bypassSnap = isOptionKeyBypassActive()
+        let hudFrame = keyHUDPanel.frame
+
+        // Compute the visible KPM capsule's real screen anchor inside the HUD window
+        let pillHeight: CGFloat = 34
+        let pillYRange: ClosedRange<CGFloat> = lastHUDKeyOnTop
+            ? (hudFrame.minY...(hudFrame.minY + pillHeight))
+            : ((hudFrame.maxY - pillHeight)...hudFrame.maxY)
+        let pillCenterX: CGFloat = switch lastHUDHorizontalAlignment {
+        case .leading: hudFrame.minX + 82
+        case .trailing: hudFrame.maxX - 82
+        default: hudFrame.midX
+        }
+
+        // Magnetic MagSafe-style snap onto the clock panel when dropped near its top or bottom edge
+        if !bypassSnap,
+           let clockPanel = panel,
+           settings.isClockVisible,
+           let snappedAlignment = HUDClockAlignment.magneticSnapAlignment(
+            pillCenterX: pillCenterX,
+            pillYRange: pillYRange,
+            clockFrame: clockPanel.frame
+        ) {
+            settings.attachHUDToClock(alignment: snappedAlignment)
+            let clockScreen = clockPanel.screen
+                ?? NSScreen.screens.first { $0.frame.intersects(clockPanel.frame) }
+                ?? activeClockScreen()
+            syncAttachedHUD(to: clockPanel.frame, on: clockScreen, animated: true)
+            return
+        }
+
+        // User dragged the HUD away from the clock -> detach cleanly
+        if settings.hudAttachedToClock {
+            settings.hudAttachedToClock = false
+        }
+
         let targetScreen = keyHUDPanel.screen
-            ?? NSScreen.screens.first { $0.frame.intersects(keyHUDPanel.frame) }
+            ?? NSScreen.screens.first { $0.frame.intersects(hudFrame) }
             ?? NSScreen.main
             ?? NSScreen.screens.first
         let visibleFrame = targetScreen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
 
         if !bypassSnap,
            let snappedCorner = ScreenCorner.nearestSnapCorner(
-            for: keyHUDPanel.frame,
+            for: hudFrame,
             in: visibleFrame,
             margin: cornerMargin,
             snapThreshold: magneticSnapThreshold
         ) {
             settings.dockHUD(to: snappedCorner)
-            let snappedFrame = snappedCorner.frame(for: keyHUDPanel.frame.size, in: visibleFrame, margin: cornerMargin)
+            let snappedFrame = snappedCorner.frame(for: hudFrame.size, in: visibleFrame, margin: cornerMargin)
             updateHUDRootAlignment(for: snappedFrame)
             setHUDFrame(snappedFrame, animated: true)
         } else {
             let clampedFrame = ScreenCorner.resizedFrame(
-                from: keyHUDPanel.frame,
-                to: keyHUDPanel.frame.size,
+                from: hudFrame,
+                to: hudFrame.size,
                 clampedTo: visibleFrame,
                 margin: 8
             )

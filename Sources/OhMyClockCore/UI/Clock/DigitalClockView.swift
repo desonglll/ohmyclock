@@ -92,7 +92,8 @@ public struct DigitalClockView: View {
 
                         if isFocusing, let timer = focusTimer {
                             Text(timer.formattedRemaining)
-                                .font(.system(size: fontSize, weight: .heavy, design: .rounded))
+                                .font(settings.clockFontStyle.digitFont(size: fontSize))
+                                .tracking(settings.clockFontStyle.digitTracking)
                                 .monospacedDigit()
                                 .foregroundStyle(theme.primaryInk)
                                 .contentTransition(.numericText())
@@ -116,7 +117,8 @@ public struct DigitalClockView: View {
                                         .contentTransition(.numericText())
                                 }
                             }
-                            .font(.system(size: fontSize, weight: .heavy, design: .rounded))
+                            .font(settings.clockFontStyle.digitFont(size: fontSize))
+                            .tracking(settings.clockFontStyle.digitTracking)
                             .monospacedDigit()
                             .foregroundStyle(theme.primaryInk)
                             .minimumScaleFactor(0.62)
@@ -158,7 +160,7 @@ public struct DigitalClockView: View {
                     ? theme.primaryInk.opacity(isDimmed ? 0.55 : 0.96)
                     : theme.accentColor.opacity(isDimmed ? 0.45 : 0.96)
             )
-            .offset(y: -fontSize * 0.065)
+            .offset(y: fontSize * settings.clockFontStyle.colonOffsetFactor)
             .animation(.easeInOut(duration: 0.45), value: isDimmed)
     }
 

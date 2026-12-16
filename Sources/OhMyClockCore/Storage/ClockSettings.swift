@@ -238,6 +238,21 @@ public final class ClockSettings {
         didSet { persist() }
     }
 
+    /// Selected native typography style applied across Digital, Flip, Analog, and Fullscreen StandBy clocks.
+    public var clockFontStyle: ClockFontStyle {
+        didSet { persist() }
+    }
+
+    /// Magnetically attaches the KeyCastr / Typing Speed HUD to follow the floating clock window (default: true).
+    public var hudAttachedToClock: Bool {
+        didSet { persist() }
+    }
+
+    /// Horizontal alignment of the HUD when magnetically attached to the clock (`leading`, `center`, or `trailing`).
+    public var hudClockAlignment: HUDClockAlignment {
+        didSet { persist() }
+    }
+
     /// Runtime-only visual pulse state triggered on top-of-hour chime (not persisted).
     public var isHourlyPulseActive: Bool = false
 
@@ -357,6 +372,9 @@ public final class ClockSettings {
         self.customHotKeys = initialSnapshot.customHotKeys
         self.enableAudioGlow = initialSnapshot.enableAudioGlow
         self.audioGlowIntensity = initialSnapshot.audioGlowIntensity
+        self.clockFontStyle = initialSnapshot.clockFontStyle
+        self.hudAttachedToClock = initialSnapshot.hudAttachedToClock
+        self.hudClockAlignment = initialSnapshot.hudClockAlignment
         L10n.setLanguage(initialSnapshot.appLanguage)
 
         if needsInitialPersist {
@@ -406,7 +424,10 @@ public final class ClockSettings {
             ergonomicBreakInterval: ergonomicBreakInterval,
             customHotKeys: customHotKeys,
             enableAudioGlow: enableAudioGlow,
-            audioGlowIntensity: audioGlowIntensity
+            audioGlowIntensity: audioGlowIntensity,
+            clockFontStyle: clockFontStyle,
+            hudAttachedToClock: hudAttachedToClock,
+            hudClockAlignment: hudClockAlignment
         )
     }
 
@@ -459,6 +480,9 @@ public final class ClockSettings {
         customHotKeys = snapshot.customHotKeys
         enableAudioGlow = snapshot.enableAudioGlow
         audioGlowIntensity = snapshot.audioGlowIntensity
+        clockFontStyle = snapshot.clockFontStyle
+        hudAttachedToClock = snapshot.hudAttachedToClock
+        hudClockAlignment = snapshot.hudClockAlignment
         L10n.setLanguage(snapshot.appLanguage)
         isSuppressingPersist = false
         persist()
@@ -478,8 +502,19 @@ public final class ClockSettings {
 
     public func dockHUD(to corner: ScreenCorner) {
         isSuppressingPersist = true
+        hudAttachedToClock = false
         hudCorner = corner
         hudCustomOrigin = nil
+        isSuppressingPersist = false
+        persist()
+    }
+
+    public func attachHUDToClock(alignment: HUDClockAlignment? = nil) {
+        isSuppressingPersist = true
+        hudAttachedToClock = true
+        if let alignment {
+            hudClockAlignment = alignment
+        }
         isSuppressingPersist = false
         persist()
     }

@@ -54,7 +54,8 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 - **Quick Focus Timer (`⌃⌥⌘F`) & Completion Micro-Report**: One-click floating Focus Picker anchored beside the clock (`5m Break`, `15m`, `25m`, `45m`, `50m`, `90m`, or custom `1–180m`), with live progress on the clock face, `+5m` extend, persistent focus history, and a completion summary card (`keystrokes + avg KPM`) with a one-click **Start 5m Break** loop.
 - **Menu Bar Live Readout & Automation URL Scheme**: Optional live mini-readout next to the Menu Bar icon (`Focus Countdown`, `Live KPM`, or `Secondary Timezone`), **customizable global hotkey recorder**, and `ohmyclock://` URL Scheme (`ohmyclock://focus?minutes=25`, `ohmyclock://standby`, `ohmyclock://privacy/toggle`) for Apple Shortcuts, Raycast, and Alfred.
 - **World Clock & Subtle Hourly Chime**: Instant timezone switcher (`Local`, `UTC`, `Cupertino PT`, `New York ET`, `London`, `Tokyo`, `Singapore`, `Sydney`) and optional top-of-hour rim glow pulse / subtle chime.
-- **Ghost Proximity Mode & Multi-Display Picker**: Automatically fades and becomes click-through when your cursor approaches (hold `⌥` to interact or bypass corner snap), plus dedicated display routing for both the corner clock and Fullscreen StandBy.
+- **6 Native Apple Clock Typography Styles**: Switch instantaneously between **StandBy Rounded**, **Poster Tall** (SF Pro Compressed), **Swiss Clean**, **Editorial Serif** (New York), **Ultra Light**, and **Studio Mono** via visual lock-screen preview tiles — applied across Digital, Flip, Analog numerals, and Fullscreen StandBy with zero jitter.
+- **Ghost Proximity Mode & Multi-Display Picker**: Automatically fades and becomes click-through for both the clock and typing HUD capsule when your cursor approaches (hold `⌥` to interact or bypass corner snap), plus dedicated display routing for both the corner clock and Fullscreen StandBy.
 - **100% Bilingual (`English` & `简体中文`)**: Native Apple `.lproj` localization with instant live language switching across all views, menus, dates, weekdays, and insights.
 - **Continuous Resizing**: Smooth `65% – 185%` scale slider + instant presets (`80%`, `100%`, `125%`, `155%`), anchored cleanly to your docked corner while resizing.
 - **Configurable Display Precision**: Toggle between minute precision (`HH:MM` / minimal 2-hand dial) and second precision (`HH:MM:SS` / sweeping or 1 Hz ticking second hand), plus optional **Date**, **Weekday**, and **12h / 24h** format.
@@ -65,7 +66,7 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 - **Visual Preferences Window**: Native macOS Settings window with a spatial 4-corner desktop selector, live size slider, theme swatches, and opacity control.
 
 ### Decoupled Native KeyCastr & Typing Speed (KPM / WPM)
-- **Completely Separate Floating Window**: Runs independently from the clock (defaults to Bottom-Left while the clock sits at Top-Right), freely draggable anywhere with its own corner docking.
+- **Magnetic Clock Docking + Free Placement**: Magnetically attaches to your floating clock by default (10pt gap, auto-flipping above or below to respect your Menu Bar & Dock) with one-click **Left / Center / Right** alignment — or drag away anytime to detach and float independently anywhere on screen.
 - **Native `CGEventTap` Engine**: Powered by macOS `CGEvent.tapCreate` (supporting both **Accessibility** and **Input Monitoring** seamlessly), with a calm **guided onboarding card** that visually shows the exact System Settings switch, slides gracefully aside so nothing overlaps, and auto-detects authorization in 0.45s without restarting.
 - **Native macOS Keystroke Visualization**:
   - **Shortcuts Only** *(default)* — quietly surfaces modifier chords like `⇧⌘P` or `⌃⌥␣` and stays completely invisible during normal typing.
@@ -104,6 +105,7 @@ ohmyclock standby          # Toggle Fullscreen StandBy mode
 ohmyclock audioglow        # Toggle Audio Reactive Ambient Luminance
 ohmyclock privacy          # Toggle one-click Privacy Pause
 ohmyclock style flip       # Switch to Flip Clock
+ohmyclock font tall        # Switch clock typography (rounded|tall|swiss|serif|light|mono)
 ohmyclock insights         # Open Typing Insights dashboard
 ```
 
@@ -116,7 +118,7 @@ brew upgrade --cask ohmyclock
 ### Option 2: Download Prebuilt App
 
 Grab the **signed & Apple Notarized** `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
-1. Open `ohmyclock-v1.3.0-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.3.0-macos-arm64.zip`).
+1. Open `ohmyclock-v1.3.1-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.3.1-macos-arm64.zip`).
 2. Launch directly — no quarantine bypass required.
 
 ### Option 3: Build from Source

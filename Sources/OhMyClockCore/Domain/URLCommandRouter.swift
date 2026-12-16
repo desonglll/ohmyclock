@@ -14,6 +14,7 @@ public enum OhMyClockURLCommand: Equatable, Sendable {
     case clockVisibility(state: TriStateToggle)
     case setStyle(ClockStyle)
     case setTheme(ClockTheme)
+    case setFontStyle(ClockFontStyle)
     case openInsights
     case openSettings
 }
@@ -92,6 +93,13 @@ public enum URLCommandRouter {
             let raw = (query["name"] ?? subRoute).lowercased()
             if let match = ClockTheme.allCases.first(where: { $0.rawValue.lowercased() == raw }) {
                 return .setTheme(match)
+            }
+            return nil
+
+        case "font", "fontstyle", "typography":
+            let raw = query["name"] ?? subRoute
+            if let match = ClockFontStyle.parse(alias: raw) {
+                return .setFontStyle(match)
             }
             return nil
 

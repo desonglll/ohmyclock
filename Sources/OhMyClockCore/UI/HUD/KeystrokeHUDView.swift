@@ -38,11 +38,14 @@ public struct KeystrokeHUDView: View {
         let showMetricsPill = settings.showTypingMetrics
         let activeEgg = (settings.enableEasterEggs && easterEggs.isVisible) ? easterEggs.activeEgg : nil
 
-        let frameAlignment: Alignment = switch (horizontalAlignment == .trailing, showKeystrokeOnTop) {
-        case (true, true): .bottomTrailing
-        case (false, true): .bottomLeading
-        case (true, false): .topTrailing
-        case (false, false): .topLeading
+        let frameAlignment: Alignment = switch (horizontalAlignment, showKeystrokeOnTop) {
+        case (.leading, true): .bottomLeading
+        case (.center, true): .bottom
+        case (.trailing, true): .bottomTrailing
+        case (.leading, false): .topLeading
+        case (.center, false): .top
+        case (.trailing, false): .topTrailing
+        default: showKeystrokeOnTop ? .bottom : .top
         }
 
         VStack(alignment: horizontalAlignment, spacing: 8) {
@@ -80,7 +83,7 @@ public struct KeystrokeHUDView: View {
     }
 
     private func easterEggCapsule(_ egg: EasterEggEvent) -> some View {
-        let theme = settings.theme
+        let theme = settings.effectiveTheme()
         return HStack(spacing: 10) {
             ZStack {
                 Circle()
@@ -130,7 +133,7 @@ public struct KeystrokeHUDView: View {
     }
 
     private func keystrokeCapsule(displayState: KeystrokeDisplayState) -> some View {
-        let theme = settings.theme
+        let theme = settings.effectiveTheme()
         return HStack(spacing: 5) {
             Text(displayState.text)
                 .font(.system(size: 14, weight: .bold, design: .rounded))
@@ -164,7 +167,7 @@ public struct KeystrokeHUDView: View {
     }
 
     private var typingMetricsCapsule: some View {
-        let theme = settings.theme
+        let theme = settings.effectiveTheme()
         let metrics = keyMonitor.metrics
         let isActive = metrics.isActivelyTyping && metrics.currentKPM > 0
 
@@ -236,12 +239,40 @@ public struct KeystrokeHUDView: View {
             Label(L10n.t("action.privacyPauseShort"), systemImage: "hand.raised.slash")
         }
 
+        Toggle(isOn: Binding(
+            get: { settings.enableGhostMode },
+            set: { _ in actions.onToggleGhostMode() }
+        )) {
+            Label(L10n.t("action.ghostMode"), systemImage: "eye.slash")
+        }
+
+        Toggle(isOn: Binding(
+            get: { settings.hudAttachedToClock },
+            set: { _ in actions.onToggleHUDAttachToClock() }
+        )) {
+            Label(L10n.t("hud.attachToClock"), systemImage: "rectangle.connected.to.line.below")
+        }
+
+        Menu(L10n.t("hud.alignMenu")) {
+            ForEach(HUDClockAlignment.allCases) { align in
+                Button {
+                    actions.onSelectHUDClockAlignment(align)
+                } label: {
+                    if settings.hudAttachedToClock && settings.hudClockAlignment == align {
+                        Label(align.displayName, systemImage: "checkmark")
+                    } else {
+                        Label(align.displayName, systemImage: align.symbolName)
+                    }
+                }
+            }
+        }
+
         Menu(L10n.t("menu.hudCorner")) {
             ForEach(ScreenCorner.allCases) { corner in
                 Button {
                     actions.onDockHUDToCorner(corner)
                 } label: {
-                    if settings.hudCorner == corner {
+                    if !settings.hudAttachedToClock && settings.hudCorner == corner {
                         Label(corner.displayName, systemImage: "checkmark")
                     } else {
                         Label(corner.displayName, systemImage: corner.symbolName)

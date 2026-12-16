@@ -171,7 +171,7 @@ public struct AnalogClockView: View {
                 y: center.y + CGFloat(sin(angle)) * numeralRadius
             )
             let text = Text(label)
-                .font(.system(size: numeralFontSize, weight: .bold, design: .rounded))
+                .font(settings.clockFontStyle.numeralFont(size: numeralFontSize))
                 .foregroundStyle(theme.primaryInk.opacity(0.92))
             context.draw(context.resolve(text), at: pos, anchor: .center)
         }

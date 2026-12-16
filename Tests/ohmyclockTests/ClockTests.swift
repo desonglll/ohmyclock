@@ -958,4 +958,116 @@ struct ClockTests {
         #expect(s2.enableAudioGlow == true)
         #expect(s2.audioGlowIntensity == .vivid)
     }
+
+    @Test("ClockFontStyle parses aliases, URL scheme routes, and persists across ClockSettings reloads")
+    @MainActor
+    func clockFontStylePersistenceAndParsing() {
+        #expect(ClockFontStyle.allCases.count == 6)
+        #expect(ClockFontStyle.parse(alias: "rounded") == .standByRounded)
+        #expect(ClockFontStyle.parse(alias: "tall") == .posterTall)
+        #expect(ClockFontStyle.parse(alias: "poster") == .posterTall)
+        #expect(ClockFontStyle.parse(alias: "swiss") == .swissClean)
+        #expect(ClockFontStyle.parse(alias: "serif") == .editorialSerif)
+        #expect(ClockFontStyle.parse(alias: "thin") == .ultraLight)
+        #expect(ClockFontStyle.parse(alias: "mono") == .studioMono)
+        #expect(ClockFontStyle.parse(alias: "editorialSerif") == .editorialSerif)
+        #expect(ClockFontStyle.parse(alias: "unknown") == nil)
+
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://font?name=serif")!) == .setFontStyle(.editorialSerif))
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://font/tall")!) == .setFontStyle(.posterTall))
+
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("ohmyclock-font-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let paths = AppStoragePaths(baseDirectory: tempDir)
+        let s1 = ClockSettings(storagePaths: paths, legacyDefaults: nil)
+        #expect(s1.clockFontStyle == .standByRounded)
+        s1.clockFontStyle = .editorialSerif
+
+        let s2 = ClockSettings(storagePaths: paths, legacyDefaults: nil)
+        #expect(s2.clockFontStyle == .editorialSerif)
+    }
+
+    @Test("HUDClockAlignment computes above/below attached frames, leading/center/trailing alignment, and magnetic snap zones")
+    @MainActor
+    func hudMagneticClockDocking() {
+        let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let hudSize = CGSize(width: 276, height: 144)
+
+        // Clock in lower half -> HUD attaches ABOVE clock with exact 10pt gap
+        let lowerClock = CGRect(x: 900, y: 120, width: 320, height: 170)
+        let trailingAbove = HUDClockAlignment.attachedHUDLayout(
+            hudSize: hudSize,
+            clockFrame: lowerClock,
+            in: screen,
+            alignment: .trailing,
+            gap: 10
+        )
+        #expect(trailingAbove.placeAbove == true)
+        #expect(trailingAbove.frame.minY == lowerClock.maxY + 10)
+        #expect(trailingAbove.frame.maxX == lowerClock.maxX)
+
+        let centerAbove = HUDClockAlignment.attachedHUDLayout(
+            hudSize: hudSize,
+            clockFrame: lowerClock,
+            in: screen,
+            alignment: .center,
+            gap: 10
+        )
+        #expect(centerAbove.frame.midX == lowerClock.midX)
+
+        let leadingAbove = HUDClockAlignment.attachedHUDLayout(
+            hudSize: hudSize,
+            clockFrame: lowerClock,
+            in: screen,
+            alignment: .leading,
+            gap: 10
+        )
+        #expect(leadingAbove.frame.minX == lowerClock.minX)
+
+        // Clock near top-right below Menu Bar -> HUD flips cleanly BELOW clock
+        let topClock = CGRect(x: 1100, y: 700, width: 320, height: 170)
+        let belowLayout = HUDClockAlignment.attachedHUDLayout(
+            hudSize: hudSize,
+            clockFrame: topClock,
+            in: screen,
+            alignment: .trailing,
+            gap: 10
+        )
+        #expect(belowLayout.placeAbove == false)
+        #expect(belowLayout.frame.maxY == topClock.minY - 10)
+
+        // Magnetic drop snap detects leading, center, trailing, and nil when dragged far away
+        #expect(HUDClockAlignment.magneticSnapAlignment(
+            pillCenterX: lowerClock.minX + 40,
+            pillYRange: (lowerClock.maxY + 8)...(lowerClock.maxY + 42),
+            clockFrame: lowerClock
+        ) == .leading)
+        #expect(HUDClockAlignment.magneticSnapAlignment(
+            pillCenterX: lowerClock.midX,
+            pillYRange: (lowerClock.maxY + 8)...(lowerClock.maxY + 42),
+            clockFrame: lowerClock
+        ) == .center)
+        #expect(HUDClockAlignment.magneticSnapAlignment(
+            pillCenterX: lowerClock.maxX - 40,
+            pillYRange: (lowerClock.maxY + 8)...(lowerClock.maxY + 42),
+            clockFrame: lowerClock
+        ) == .trailing)
+        #expect(HUDClockAlignment.magneticSnapAlignment(
+            pillCenterX: 100,
+            pillYRange: 100...134,
+            clockFrame: lowerClock
+        ) == nil)
+
+        // Default persisted settings attach HUD to clock at trailing alignment
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("ohmyclock-hud-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let paths = AppStoragePaths(baseDirectory: tempDir)
+        let s1 = ClockSettings(storagePaths: paths, legacyDefaults: nil)
+        #expect(s1.hudAttachedToClock == true)
+        #expect(s1.hudClockAlignment == .trailing)
+        s1.attachHUDToClock(alignment: .center)
+        let s2 = ClockSettings(storagePaths: paths, legacyDefaults: nil)
+        #expect(s2.hudAttachedToClock == true)
+        #expect(s2.hudClockAlignment == .center)
+    }
 }

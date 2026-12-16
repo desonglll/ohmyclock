@@ -287,7 +287,8 @@ public struct FullscreenStandByView: View {
                             .lineLimit(1)
 
                         Text("\(snap.hourString(uses24HourFormat: settings.uses24HourFormat)):\(snap.minuteString)")
-                            .font(.system(size: min(96, width * 0.24), weight: .heavy, design: .rounded))
+                            .font(settings.clockFontStyle.digitFont(size: min(96, width * 0.24)))
+                            .tracking(settings.clockFontStyle.digitTracking)
                             .monospacedDigit()
                             .foregroundStyle(theme.primaryInk)
                             .lineLimit(1)

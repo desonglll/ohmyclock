@@ -177,7 +177,8 @@ public struct FlipClockView: View {
                 )
 
             Text(value)
-                .font(.system(size: fontSize, weight: .heavy, design: .rounded))
+                .font(settings.clockFontStyle.flipDigitFont(size: fontSize))
+                .tracking(settings.clockFontStyle.digitTracking)
                 .monospacedDigit()
                 .foregroundStyle(accentInk ? theme.accentColor.opacity(0.95) : theme.primaryInk)
                 .contentTransition(.numericText())

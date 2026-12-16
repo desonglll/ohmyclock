@@ -6,6 +6,7 @@ import AppKit
 @MainActor
 open class DraggableFloatingPanel: NSPanel {
     public var onDoubleClick: (() -> Void)?
+    public var onDragMoved: (() -> Void)?
     public var onDragFinished: (() -> Void)?
     /// Optional bottom inset reserved for hover buttons so rapid clicks inside the hover pill don't trigger double-click.
     public var doubleClickExcludedBottomInset: CGFloat = 0
@@ -70,6 +71,7 @@ open class DraggableFloatingPanel: NSPanel {
                     y: round(dragStartWindowOrigin.y + dy)
                 )
                 setFrameOrigin(targetOrigin)
+                onDragMoved?()
                 return
             }
             super.sendEvent(event)
