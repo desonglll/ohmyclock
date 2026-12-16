@@ -9,6 +9,7 @@ let package = Package(
     ],
     products: [
         .executable(name: "ohmyclock", targets: ["ohmyclock"]),
+        .executable(name: "ohmyclock-cli", targets: ["ohmyclock-cli"]),
         .library(name: "OhMyClockCore", targets: ["OhMyClockCore"])
     ],
     targets: [
@@ -23,6 +24,10 @@ let package = Package(
             name: "ohmyclock",
             dependencies: ["OhMyClockCore"],
             path: "Sources/ohmyclock"
+        ),
+        .executableTarget(
+            name: "ohmyclock-cli",
+            path: "Sources/ohmyclock-cli"
         ),
         .testTarget(
             name: "ohmyclockTests",

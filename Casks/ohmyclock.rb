@@ -1,6 +1,6 @@
 cask "ohmyclock" do
-  version "1.2.0"
-  sha256 "015a9613e0f0916e2c8285a68d378b650e1967767043909144eb391bcb493d64"
+  version "1.2.1"
+  sha256 "bd018e784bba7301a2da2e51b913d3689ff9f2c3eaaa4aa1251a85fe406ce9ed"
 
   url "https://github.com/desonglll/ohmyclock/releases/download/v#{version}/ohmyclock-v#{version}-macos-arm64.dmg"
   name "ohmyclock"
@@ -16,6 +16,7 @@ cask "ohmyclock" do
   depends_on macos: :sonoma
 
   app "ohmyclock.app"
+  binary "#{appdir}/ohmyclock.app/Contents/MacOS/ohmyclock-cli", target: "ohmyclock"
 
   zap trash: [
     "~/Library/Application Support/ohmyclock",

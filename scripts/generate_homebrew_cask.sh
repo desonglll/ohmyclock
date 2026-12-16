@@ -36,6 +36,7 @@ cask "ohmyclock" do
   depends_on macos: :sonoma
 
   app "ohmyclock.app"
+  binary "#{appdir}/ohmyclock.app/Contents/MacOS/ohmyclock-cli", target: "ohmyclock"
 
   zap trash: [
     "~/Library/Application Support/ohmyclock",

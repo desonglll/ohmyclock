@@ -87,11 +87,25 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
 
 ### Option 1: Install via Homebrew (Recommended)
 
+Signed with Apple Developer ID and **Apple Notarized** — zero Gatekeeper warnings. Includes the `ohmyclock` CLI launcher automatically:
+
 ```bash
 brew install --cask desonglll/tap/ohmyclock
+ohmyclock
 ```
 
-To upgrade to the latest version anytime:
+Control ohmyclock right from your terminal:
+
+```bash
+ohmyclock                  # Launch in background
+ohmyclock focus 25         # Start a 25-minute Focus session
+ohmyclock standby          # Toggle Fullscreen StandBy mode
+ohmyclock privacy          # Toggle one-click Privacy Pause
+ohmyclock style flip       # Switch to Flip Clock
+ohmyclock insights         # Open Typing Insights dashboard
+```
+
+To upgrade anytime:
 
 ```bash
 brew upgrade --cask ohmyclock
@@ -99,13 +113,9 @@ brew upgrade --cask ohmyclock
 
 ### Option 2: Download Prebuilt App
 
-Grab the latest `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
-1. Open `ohmyclock-v1.2.0-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.2.0-macos-arm64.zip`).
-2. Signed with an Apple Developer ID certificate. If macOS Gatekeeper prompts on first launch (prior to notarization), run:
-   ```bash
-   xattr -cr /Applications/ohmyclock.app
-   open /Applications/ohmyclock.app
-   ```
+Grab the **signed & Apple Notarized** `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
+1. Open `ohmyclock-v1.2.1-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.2.1-macos-arm64.zip`).
+2. Launch directly — no quarantine bypass required.
 
 ### Option 3: Build from Source
 

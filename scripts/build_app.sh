@@ -14,12 +14,14 @@ if [[ ! -f "$ICON_PATH" && -f "$ROOT_DIR/scripts/generate_icon.swift" ]]; then
   swift "$ROOT_DIR/scripts/generate_icon.swift" "$ROOT_DIR/Assets"
 fi
 
-echo "Building ${APP_NAME} (release)..."
+echo "Building ${APP_NAME} & ohmyclock-cli (release)..."
 cd "$ROOT_DIR"
 swift build -c release --product "$APP_NAME"
+swift build -c release --product "ohmyclock-cli"
 
 BIN_DIR="$(swift build -c release --show-bin-path)"
 BIN_PATH="${BIN_DIR}/${APP_NAME}"
+CLI_BIN_PATH="${BIN_DIR}/ohmyclock-cli"
 if [[ ! -f "$BIN_PATH" ]]; then
   echo "Error: compiled binary not found at $BIN_PATH" >&2
   exit 1
@@ -29,6 +31,11 @@ rm -rf "$BUNDLE_DIR"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN_PATH" "$MACOS_DIR/${APP_NAME}"
 chmod +x "$MACOS_DIR/${APP_NAME}"
+
+if [[ -f "$CLI_BIN_PATH" ]]; then
+  cp "$CLI_BIN_PATH" "$MACOS_DIR/ohmyclock-cli"
+  chmod +x "$MACOS_DIR/ohmyclock-cli"
+fi
 
 # Bundle SwiftPM resource bundles (e.g. localized .lproj strings) into Contents/Resources
 for bundle in "$BIN_DIR"/*.bundle; do
@@ -63,9 +70,9 @@ cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.2.0</string>
+    <string>1.2.1</string>
     <key>CFBundleVersion</key>
-    <string>3</string>
+    <string>4</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -94,7 +101,10 @@ if command -v codesign >/dev/null 2>&1; then
   if [[ "$SIGNING_IDENTITY" == "-" ]]; then
     codesign --force --deep --sign - "$BUNDLE_DIR" >/dev/null 2>&1 || true
   else
-    echo "Signing app with identity: ${SIGNING_IDENTITY}"
+    echo "Signing app & CLI helper with identity: ${SIGNING_IDENTITY}"
+    if [[ -f "$MACOS_DIR/ohmyclock-cli" ]]; then
+      codesign --force --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$MACOS_DIR/ohmyclock-cli"
+    fi
     codesign --force --deep --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$BUNDLE_DIR"
   fi
 fi
