@@ -512,3 +512,16 @@
 "clearData.doneTitle" = "数据已清除";
 "clearData.done.last24h" = "已永久清除过去 24 小时的输入数据。";
 "clearData.done.all" = "已永久清空所有历史输入数据。";
+
+/* 音频律动光效 */
+"audioGlow.menuTitle" = "音频律动光效";
+"audioGlow.toggle" = "音频律动光效";
+"audioGlow.subtitle" = "随系统音频呈现丝滑液态呼吸光效，并为每种 StandBy 配色定制专属光色 · 100% 本地实时分析，绝不录音";
+"audioGlow.intensityLabel" = "光效强度";
+"audioGlow.intensity.subtle" = "轻柔";
+"audioGlow.intensity.balanced" = "均衡";
+"audioGlow.intensity.vivid" = "丰盈";
+"audioGlow.preview" = "预览";
+"audioGlow.permissionHint" = "请在「隐私与安全性 → 仅系统音频录制」中允许 ohmyclock 读取音频电平。";
+"audioGlow.openSettings" = "前往授权";
+"audioGlow.unsupportedOS" = "系统音频律动需要 macOS 14.2 及以上版本。";

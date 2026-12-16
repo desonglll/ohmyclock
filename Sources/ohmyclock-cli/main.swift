@@ -58,6 +58,10 @@ enum OhMyClockCLI {
             let state = args.dropFirst().first?.lowercased() ?? "toggle"
             sendURL("ohmyclock://privacy?state=\(state)", appURL: appURL)
 
+        case "audioglow", "audio", "aura":
+            let state = args.dropFirst().first?.lowercased() ?? "toggle"
+            sendURL("ohmyclock://audioglow?state=\(state)", appURL: appURL)
+
         case "clock":
             let state = args.dropFirst().first?.lowercased() ?? "toggle"
             sendURL("ohmyclock://clock?state=\(state)", appURL: appURL)
@@ -204,6 +208,7 @@ enum OhMyClockCLI {
           ohmyclock focus [minutes]          Start Focus Timer (e.g. 'ohmyclock focus 25') or open Quick Picker
           ohmyclock focus pause|resume|stop  Control active Focus Timer
           ohmyclock standby [on|off|toggle]  Toggle Fullscreen StandBy mode
+          ohmyclock audioglow [on|off|toggle] Toggle Audio Reactive Ambient Glow
           ohmyclock privacy [on|off|toggle]  Toggle one-click Privacy Pause
           ohmyclock clock [show|hide|toggle] Show or hide floating clock
           ohmyclock style <digital|analog|flip>

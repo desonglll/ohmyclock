@@ -69,6 +69,10 @@ public struct ClockWindowActions {
     public let onTogglePrivacyPause: () -> Void
     public let onSelectClockDisplay: (UInt32?) -> Void
     public let onSelectStandByDisplay: (UInt32?) -> Void
+    public let onToggleAudioGlow: () -> Void
+    public let onSelectAudioGlowIntensity: (AudioGlowIntensity) -> Void
+    public let onPreviewAudioGlow: () -> Void
+    public let onOpenAudioPermissionSettings: () -> Void
     public let onCheckForUpdates: () -> Void
     public let onOpenReleasePage: () -> Void
     public let onCopyReportCard: () -> Void
@@ -132,6 +136,10 @@ public struct ClockWindowActions {
         onTogglePrivacyPause: @escaping () -> Void,
         onSelectClockDisplay: @escaping (UInt32?) -> Void,
         onSelectStandByDisplay: @escaping (UInt32?) -> Void,
+        onToggleAudioGlow: @escaping () -> Void,
+        onSelectAudioGlowIntensity: @escaping (AudioGlowIntensity) -> Void,
+        onPreviewAudioGlow: @escaping () -> Void,
+        onOpenAudioPermissionSettings: @escaping () -> Void,
         onCheckForUpdates: @escaping () -> Void,
         onOpenReleasePage: @escaping () -> Void,
         onCopyReportCard: @escaping () -> Void,
@@ -194,6 +202,10 @@ public struct ClockWindowActions {
         self.onTogglePrivacyPause = onTogglePrivacyPause
         self.onSelectClockDisplay = onSelectClockDisplay
         self.onSelectStandByDisplay = onSelectStandByDisplay
+        self.onToggleAudioGlow = onToggleAudioGlow
+        self.onSelectAudioGlowIntensity = onSelectAudioGlowIntensity
+        self.onPreviewAudioGlow = onPreviewAudioGlow
+        self.onOpenAudioPermissionSettings = onOpenAudioPermissionSettings
         self.onCheckForUpdates = onCheckForUpdates
         self.onOpenReleasePage = onOpenReleasePage
         self.onCopyReportCard = onCopyReportCard
@@ -208,6 +220,7 @@ public struct ClockRootView: View {
     public let settings: ClockSettings
     public let keyMonitor: KeyMonitorService
     public let focusTimer: FocusTimerEngine
+    public let audioMonitor: SystemAudioMonitorService
     public let actions: ClockWindowActions
 
     @State private var isHovering = false
@@ -216,11 +229,13 @@ public struct ClockRootView: View {
         settings: ClockSettings,
         keyMonitor: KeyMonitorService,
         focusTimer: FocusTimerEngine,
+        audioMonitor: SystemAudioMonitorService,
         actions: ClockWindowActions
     ) {
         self.settings = settings
         self.keyMonitor = keyMonitor
         self.focusTimer = focusTimer
+        self.audioMonitor = audioMonitor
         self.actions = actions
     }
 
@@ -230,17 +245,36 @@ public struct ClockRootView: View {
         let theme = settings.effectiveTheme()
 
         ZStack(alignment: .bottom) {
-            Group {
-                switch settings.style {
-                case .digital:
-                    DigitalClockView(settings: settings, focusTimer: focusTimer)
-                case .analog:
-                    AnalogClockView(settings: settings, focusTimer: focusTimer)
-                case .flip:
-                    FlipClockView(settings: settings, focusTimer: focusTimer)
+            // Unified OLED backdrop + isolated GPU Audio Reactive Ambient Luminance behind all 3 clock styles
+            // (never reads `audioMonitor.metrics` here so ClockRootView & `.contextMenu` have ZERO 30fps invalidations)
+            ZStack {
+                theme.backgroundColor
+
+                RadialGradient(
+                    colors: [theme.ambientGlowColor, .clear],
+                    center: .center,
+                    startRadius: isCircular ? 2 : 4,
+                    endRadius: isCircular ? 240 : 280
+                )
+
+                AudioAmbientAuraLayer(
+                    settings: settings,
+                    audioMonitor: audioMonitor,
+                    isFullscreen: false
+                )
+
+                Group {
+                    switch settings.style {
+                    case .digital:
+                        DigitalClockView(settings: settings, focusTimer: focusTimer, showBackground: false)
+                    case .analog:
+                        AnalogClockView(settings: settings, focusTimer: focusTimer, showBackground: false)
+                    case .flip:
+                        FlipClockView(settings: settings, focusTimer: focusTimer, showBackground: false)
+                    }
                 }
+                .transition(.opacity)
             }
-            .transition(.opacity)
 
             // Hover-only minimal micro controls with direct 4-corner selector + Quick Focus Timer button
             HoverControlOverlay(
@@ -260,7 +294,12 @@ public struct ClockRootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(clockClipShape(isCircular: isCircular, cornerRadius: cornerRadius))
         .overlay(
-            clockBorderOverlay(isCircular: isCircular, cornerRadius: cornerRadius, theme: theme)
+            AudioRimRefractionLayer(
+                settings: settings,
+                audioMonitor: audioMonitor,
+                isCircular: isCircular,
+                cornerRadius: cornerRadius
+            )
         )
         .contentShape(clockClipShape(isCircular: isCircular, cornerRadius: cornerRadius))
         .opacity(settings.windowOpacity)
@@ -279,20 +318,6 @@ public struct ClockRootView: View {
             return AnyShape(Circle())
         } else {
             return AnyShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        }
-    }
-
-    @ViewBuilder
-    private func clockBorderOverlay(isCircular: Bool, cornerRadius: CGFloat, theme: ClockTheme) -> some View {
-        let isPulsing = settings.isHourlyPulseActive
-        let strokeColor = isPulsing ? theme.accentColor.opacity(0.92) : theme.bezelBorderColor
-        let lineWidth: CGFloat = isPulsing ? 2.4 : 1.0
-        if isCircular {
-            Circle()
-                .strokeBorder(strokeColor, lineWidth: lineWidth)
-        } else {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(strokeColor, lineWidth: lineWidth)
         }
     }
 
@@ -535,6 +560,35 @@ public struct ClockRootView: View {
                         Text(theme.displayName)
                     }
                 }
+            }
+        }
+
+        Menu(L10n.t("audioGlow.menuTitle")) {
+            Toggle(isOn: Binding(
+                get: { settings.enableAudioGlow },
+                set: { _ in actions.onToggleAudioGlow() }
+            )) {
+                Text(L10n.t("audioGlow.toggle"))
+            }
+
+            Divider()
+
+            ForEach(AudioGlowIntensity.allCases) { preset in
+                Button {
+                    actions.onSelectAudioGlowIntensity(preset)
+                } label: {
+                    if settings.audioGlowIntensity == preset {
+                        Label(preset.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(preset.displayName)
+                    }
+                }
+            }
+
+            Divider()
+
+            Button(L10n.t("audioGlow.preview")) {
+                actions.onPreviewAudioGlow()
             }
         }
 

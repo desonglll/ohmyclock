@@ -512,3 +512,16 @@
 "clearData.doneTitle" = "Data Cleared";
 "clearData.done.last24h" = "Typing data from the past 24 hours has been permanently cleared.";
 "clearData.done.all" = "All typing analytics history has been permanently erased.";
+
+/* Audio Reactive Ambient Luminance */
+"audioGlow.menuTitle" = "Audio Ambient Light";
+"audioGlow.toggle" = "Audio Reactive Ambient Glow";
+"audioGlow.subtitle" = "Organic liquid luminance synced to system audio & tailored to each StandBy palette · 100% local, never recorded";
+"audioGlow.intensityLabel" = "Glow Intensity";
+"audioGlow.intensity.subtle" = "Subtle";
+"audioGlow.intensity.balanced" = "Balanced";
+"audioGlow.intensity.vivid" = "Vivid";
+"audioGlow.preview" = "Preview";
+"audioGlow.permissionHint" = "Allow \"System Audio Recording Only\" in Privacy & Security to react to music.";
+"audioGlow.openSettings" = "Open Settings";
+"audioGlow.unsupportedOS" = "System audio capture requires macOS 14.2 or later.";

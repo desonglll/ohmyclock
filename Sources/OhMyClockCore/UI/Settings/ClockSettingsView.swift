@@ -6,6 +6,7 @@ public struct ClockSettingsView: View {
     public let settings: ClockSettings
     public let keyMonitor: KeyMonitorService
     public let focusTimer: FocusTimerEngine
+    public let audioMonitor: SystemAudioMonitorService
     public let launchAtLogin: LaunchAtLoginService
     public let updateChecker: UpdateCheckerService
     public let availableDisplays: () -> [DisplayDescriptor]
@@ -15,6 +16,7 @@ public struct ClockSettingsView: View {
         settings: ClockSettings,
         keyMonitor: KeyMonitorService,
         focusTimer: FocusTimerEngine,
+        audioMonitor: SystemAudioMonitorService,
         launchAtLogin: LaunchAtLoginService,
         updateChecker: UpdateCheckerService,
         availableDisplays: @escaping () -> [DisplayDescriptor],
@@ -23,6 +25,7 @@ public struct ClockSettingsView: View {
         self.settings = settings
         self.keyMonitor = keyMonitor
         self.focusTimer = focusTimer
+        self.audioMonitor = audioMonitor
         self.launchAtLogin = launchAtLogin
         self.updateChecker = updateChecker
         self.availableDisplays = availableDisplays
@@ -850,6 +853,10 @@ public struct ClockSettingsView: View {
 
                 Divider()
 
+                audioGlowControlBlock
+
+                Divider()
+
                 HStack {
                     Text(L10n.t("action.autoNightMode"))
                         .font(.system(size: 12.5))
@@ -944,6 +951,84 @@ public struct ClockSettingsView: View {
         }
     }
 
+    @ViewBuilder
+    private var audioGlowControlBlock: some View {
+        let activePalette = settings.effectiveTheme().audioAuraPalette
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 8) {
+                Toggle(L10n.t("audioGlow.toggle"), isOn: Binding(
+                    get: { settings.enableAudioGlow },
+                    set: { _ in actions.onToggleAudioGlow() }
+                ))
+                .font(.system(size: 12.5, weight: .medium))
+
+                Spacer()
+
+                AudioLevelBarsView(
+                    settings: settings,
+                    audioMonitor: audioMonitor,
+                    palette: activePalette
+                )
+
+                Button(L10n.t("audioGlow.preview")) {
+                    actions.onPreviewAudioGlow()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+            }
+
+            Text(L10n.t("audioGlow.subtitle"))
+                .font(.system(size: 10.5))
+                .foregroundStyle(.secondary)
+
+            if settings.enableAudioGlow {
+                HStack {
+                    Text(L10n.t("audioGlow.intensityLabel"))
+                        .font(.system(size: 12))
+                    Spacer()
+                    Picker(L10n.t("audioGlow.intensityLabel"), selection: Binding(
+                        get: { settings.audioGlowIntensity },
+                        set: { actions.onSelectAudioGlowIntensity($0) }
+                    )) {
+                        ForEach(AudioGlowIntensity.allCases) { preset in
+                            Text(preset.displayName).tag(preset)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 210)
+                }
+            }
+
+            if settings.enableAudioGlow && audioMonitor.status == .permissionDenied {
+                HStack(spacing: 8) {
+                    Image(systemName: "waveform.badge.exclamationmark")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.orange)
+                    Text(L10n.t("audioGlow.permissionHint"))
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Button(L10n.t("audioGlow.openSettings")) {
+                        actions.onOpenAudioPermissionSettings()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.orange.opacity(0.10))
+                )
+            } else if settings.enableAudioGlow && audioMonitor.status == .unsupportedOS {
+                Text(L10n.t("audioGlow.unsupportedOS"))
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
     private var isUpdateAvailable: Bool {
         if case .updateAvailable = updateChecker.status { return true }
         return false
@@ -979,6 +1064,32 @@ public struct ClockSettingsView: View {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(Color(nsColor: .controlBackgroundColor))
                 )
+        }
+    }
+}
+
+/// Isolated 3-band live indicator so `ClockSettingsView` never re-renders at 30 fps while music plays.
+private struct AudioLevelBarsView: View {
+    let settings: ClockSettings
+    let audioMonitor: SystemAudioMonitorService
+    let palette: AudioAuraPalette
+
+    var body: some View {
+        if settings.enableAudioGlow || audioMonitor.isPreviewActive {
+            let m = audioMonitor.metrics
+            HStack(spacing: 2.5) {
+                Capsule()
+                    .fill(palette.primary)
+                    .frame(width: 3, height: CGFloat(4 + m.bass * 11))
+                Capsule()
+                    .fill(palette.secondary)
+                    .frame(width: 3, height: CGFloat(4 + m.mid * 11))
+                Capsule()
+                    .fill(palette.highlight)
+                    .frame(width: 3, height: CGFloat(4 + m.treble * 11))
+            }
+            .frame(height: 15, alignment: .center)
+            .animation(.easeOut(duration: 0.12), value: m.energy)
         }
     }
 }

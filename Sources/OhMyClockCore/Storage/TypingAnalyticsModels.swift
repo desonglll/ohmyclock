@@ -554,6 +554,8 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
     public var autoStandByRequiresACPower: Bool
     public var ergonomicBreakInterval: ErgonomicBreakInterval
     public var customHotKeys: [String: HotKeyBinding]
+    public var enableAudioGlow: Bool
+    public var audioGlowIntensity: AudioGlowIntensity
 
     public init(
         style: ClockStyle = .digital,
@@ -594,7 +596,9 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
         autoStandByIdleMinutes: AutoStandByIdleMinutes = .off,
         autoStandByRequiresACPower: Bool = true,
         ergonomicBreakInterval: ErgonomicBreakInterval = .off,
-        customHotKeys: [String: HotKeyBinding] = [:]
+        customHotKeys: [String: HotKeyBinding] = [:],
+        enableAudioGlow: Bool = false,
+        audioGlowIntensity: AudioGlowIntensity = .balanced
     ) {
         self.style = style
         self.clockScale = clockScale
@@ -635,6 +639,8 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
         self.autoStandByRequiresACPower = autoStandByRequiresACPower
         self.ergonomicBreakInterval = ergonomicBreakInterval
         self.customHotKeys = customHotKeys
+        self.enableAudioGlow = enableAudioGlow
+        self.audioGlowIntensity = audioGlowIntensity
     }
 
     public init(from decoder: Decoder) throws {
@@ -678,6 +684,8 @@ public struct ClockSettingsSnapshot: Codable, Equatable, Sendable {
         self.autoStandByRequiresACPower = try c.decodeIfPresent(Bool.self, forKey: .autoStandByRequiresACPower) ?? true
         self.ergonomicBreakInterval = try c.decodeIfPresent(ErgonomicBreakInterval.self, forKey: .ergonomicBreakInterval) ?? .off
         self.customHotKeys = try c.decodeIfPresent([String: HotKeyBinding].self, forKey: .customHotKeys) ?? [:]
+        self.enableAudioGlow = try c.decodeIfPresent(Bool.self, forKey: .enableAudioGlow) ?? false
+        self.audioGlowIntensity = try c.decodeIfPresent(AudioGlowIntensity.self, forKey: .audioGlowIntensity) ?? .balanced
     }
 }
 

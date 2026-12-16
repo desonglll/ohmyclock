@@ -5,10 +5,16 @@ import SwiftUI
 public struct AnalogClockView: View {
     public let settings: ClockSettings
     public let focusTimer: FocusTimerEngine?
+    public let showBackground: Bool
 
-    public init(settings: ClockSettings, focusTimer: FocusTimerEngine? = nil) {
+    public init(
+        settings: ClockSettings,
+        focusTimer: FocusTimerEngine? = nil,
+        showBackground: Bool = true
+    ) {
         self.settings = settings
         self.focusTimer = focusTimer
+        self.showBackground = showBackground
     }
 
     public var body: some View {
@@ -33,14 +39,16 @@ public struct AnalogClockView: View {
             }
 
             ZStack {
-                theme.backgroundColor
+                if showBackground {
+                    theme.backgroundColor
 
-                RadialGradient(
-                    colors: [theme.ambientGlowColor, .clear],
-                    center: .center,
-                    startRadius: 2,
-                    endRadius: 240
-                )
+                    RadialGradient(
+                        colors: [theme.ambientGlowColor, .clear],
+                        center: .center,
+                        startRadius: 2,
+                        endRadius: 240
+                    )
+                }
 
                 Canvas { canvasContext, size in
                     drawDial(

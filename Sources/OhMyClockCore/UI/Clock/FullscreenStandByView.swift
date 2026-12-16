@@ -24,6 +24,7 @@ public struct FullscreenStandByView: View {
     public let settings: ClockSettings
     public let focusTimer: FocusTimerEngine
     public let metrics: TypingMetricsEngine
+    public let audioMonitor: SystemAudioMonitorService
     public let onToggleStyle: () -> Void
     public let onCycleWidgetMode: () -> Void
     public let onExit: () -> Void
@@ -34,6 +35,7 @@ public struct FullscreenStandByView: View {
         settings: ClockSettings,
         focusTimer: FocusTimerEngine,
         metrics: TypingMetricsEngine,
+        audioMonitor: SystemAudioMonitorService,
         onToggleStyle: @escaping () -> Void,
         onCycleWidgetMode: @escaping () -> Void,
         onExit: @escaping () -> Void
@@ -41,6 +43,7 @@ public struct FullscreenStandByView: View {
         self.settings = settings
         self.focusTimer = focusTimer
         self.metrics = metrics
+        self.audioMonitor = audioMonitor
         self.onToggleStyle = onToggleStyle
         self.onCycleWidgetMode = onCycleWidgetMode
         self.onExit = onExit
@@ -65,6 +68,13 @@ public struct FullscreenStandByView: View {
                         center: .center,
                         startRadius: 24,
                         endRadius: shortest * 0.65
+                    )
+                    .ignoresSafeArea()
+
+                    AudioAmbientAuraLayer(
+                        settings: settings,
+                        audioMonitor: audioMonitor,
+                        isFullscreen: true
                     )
                     .ignoresSafeArea()
 
@@ -191,12 +201,16 @@ public struct FullscreenStandByView: View {
             )
             .frame(width: maxWidth, height: maxHeight)
         case .analog:
-            AnalogClockView(settings: settings, focusTimer: focusTimer)
+            AnalogClockView(settings: settings, focusTimer: focusTimer, showBackground: true)
                 .frame(width: dialSize, height: dialSize)
                 .clipShape(Circle())
                 .overlay(
-                    Circle()
-                        .strokeBorder(theme.bezelBorderColor, lineWidth: 1.5)
+                    AudioRimRefractionLayer(
+                        settings: settings,
+                        audioMonitor: audioMonitor,
+                        isCircular: true,
+                        cornerRadius: dialSize * 0.5
+                    )
                 )
         case .flip:
             FlipClockView(

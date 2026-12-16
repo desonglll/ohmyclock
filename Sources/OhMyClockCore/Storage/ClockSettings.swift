@@ -228,6 +228,16 @@ public final class ClockSettings {
         didSet { persist() }
     }
 
+    /// Enables Apple-grade system audio reactive ambient luminance tailored to the active StandBy theme.
+    public var enableAudioGlow: Bool {
+        didSet { persist() }
+    }
+
+    /// Luminance & motion intensity preset for Audio Reactive Ambient Glow.
+    public var audioGlowIntensity: AudioGlowIntensity {
+        didSet { persist() }
+    }
+
     /// Runtime-only visual pulse state triggered on top-of-hour chime (not persisted).
     public var isHourlyPulseActive: Bool = false
 
@@ -345,6 +355,8 @@ public final class ClockSettings {
         self.autoStandByRequiresACPower = initialSnapshot.autoStandByRequiresACPower
         self.ergonomicBreakInterval = initialSnapshot.ergonomicBreakInterval
         self.customHotKeys = initialSnapshot.customHotKeys
+        self.enableAudioGlow = initialSnapshot.enableAudioGlow
+        self.audioGlowIntensity = initialSnapshot.audioGlowIntensity
         L10n.setLanguage(initialSnapshot.appLanguage)
 
         if needsInitialPersist {
@@ -392,7 +404,9 @@ public final class ClockSettings {
             autoStandByIdleMinutes: autoStandByIdleMinutes,
             autoStandByRequiresACPower: autoStandByRequiresACPower,
             ergonomicBreakInterval: ergonomicBreakInterval,
-            customHotKeys: customHotKeys
+            customHotKeys: customHotKeys,
+            enableAudioGlow: enableAudioGlow,
+            audioGlowIntensity: audioGlowIntensity
         )
     }
 
@@ -443,6 +457,8 @@ public final class ClockSettings {
         autoStandByRequiresACPower = snapshot.autoStandByRequiresACPower
         ergonomicBreakInterval = snapshot.ergonomicBreakInterval
         customHotKeys = snapshot.customHotKeys
+        enableAudioGlow = snapshot.enableAudioGlow
+        audioGlowIntensity = snapshot.audioGlowIntensity
         L10n.setLanguage(snapshot.appLanguage)
         isSuppressingPersist = false
         persist()

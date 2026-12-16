@@ -10,6 +10,7 @@ public enum OhMyClockURLCommand: Equatable, Sendable {
     case focusTogglePicker
     case standBy(state: TriStateToggle)
     case privacy(state: TriStateToggle)
+    case audioGlow(state: TriStateToggle)
     case clockVisibility(state: TriStateToggle)
     case setStyle(ClockStyle)
     case setTheme(ClockTheme)
@@ -66,6 +67,9 @@ public enum URLCommandRouter {
 
         case "privacy":
             return .privacy(state: parseToggle(query["state"] ?? subRoute))
+
+        case "audioglow", "audio", "aura":
+            return .audioGlow(state: parseToggle(query["state"] ?? subRoute))
 
         case "clock":
             let raw = (query["state"] ?? subRoute).lowercased()

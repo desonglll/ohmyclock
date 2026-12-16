@@ -878,4 +878,84 @@ struct ClockTests {
         #expect(triggered != nil)
         #expect((triggered ?? 0) >= 45)
     }
+
+    @Test("AudioSpectrumAnalyzer separates bass/mid/treble via vDSP FFT, smooths without strobe, and decays cleanly on silence")
+    func audioSpectrumAnalyzerDSP() {
+        let sampleRate = 48_000.0
+        let frameSize = 1024
+
+        // 1. Pure 90 Hz bass tone -> bass dominates treble
+        let bassAnalyzer = AudioSpectrumAnalyzer()
+        let bassSamples: [Float] = (0..<frameSize).map { i in
+            Float(0.45 * sin(2.0 * .pi * 90.0 * Double(i) / sampleRate))
+        }
+        var bassMetrics = AudioFrameMetrics.silent
+        for _ in 0..<8 {
+            bassMetrics = bassAnalyzer.process(samples: bassSamples, sampleRate: sampleRate, dt: 1.0 / 30.0)
+        }
+        #expect(bassMetrics.isAudible == true)
+        #expect(bassMetrics.bass > 0.35)
+        #expect(bassMetrics.bass > bassMetrics.treble * 2.5)
+
+        // 2. Pure 5200 Hz treble tone -> treble dominates bass
+        let trebleAnalyzer = AudioSpectrumAnalyzer()
+        let trebleSamples: [Float] = (0..<frameSize).map { i in
+            Float(0.45 * sin(2.0 * .pi * 5200.0 * Double(i) / sampleRate))
+        }
+        var trebleMetrics = AudioFrameMetrics.silent
+        for _ in 0..<8 {
+            trebleMetrics = trebleAnalyzer.process(samples: trebleSamples, sampleRate: sampleRate, dt: 1.0 / 30.0)
+        }
+        #expect(trebleMetrics.isAudible == true)
+        #expect(trebleMetrics.treble > 0.35)
+        #expect(trebleMetrics.treble > trebleMetrics.bass * 2.5)
+
+        // 3. Silence decay cools smoothly back to zero without abrupt snap
+        var cooled = bassMetrics
+        for _ in 0..<120 {
+            cooled = bassAnalyzer.stepIdleDecay(dt: 1.0 / 30.0)
+        }
+        #expect(cooled.isAudible == false)
+        #expect(cooled.energy == 0)
+
+        // 4. Synthetic preview wave rises smoothly and dissolves at end
+        let midPreview = AudioSpectrumAnalyzer.syntheticDemoMetrics(at: 2.5)
+        let endPreview = AudioSpectrumAnalyzer.syntheticDemoMetrics(at: 6.5)
+        #expect(midPreview.isAudible == true)
+        #expect(midPreview.energy > 0.15)
+        #expect(endPreview.isAudible == false)
+    }
+
+    @Test("Audio glow palettes, settings persistence, and ohmyclock://audioglow URL route work end-to-end")
+    @MainActor
+    func audioGlowThemeSettingsAndURL() throws {
+        // Every StandBy theme has a distinct palette and Night Red keeps lower glare
+        let classic = ClockTheme.standByClassic.audioAuraPalette
+        let night = ClockTheme.nightRed.audioAuraPalette
+        let amber = ClockTheme.warmAmber.audioAuraPalette
+        let graphite = ClockTheme.graphite.audioAuraPalette
+        #expect(classic != night)
+        #expect(amber != graphite)
+        #expect(night.opacityScale < classic.opacityScale)
+
+        // URL scheme routes
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://audioglow/on")!) == .audioGlow(state: .on))
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://audioglow?state=off")!) == .audioGlow(state: .off))
+        #expect(URLCommandRouter.parse(URL(string: "ohmyclock://aura")!) == .audioGlow(state: .toggle))
+
+        // Settings persistence round-trip
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("ohmyclock-audio-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        let paths = AppStoragePaths(baseDirectory: tempDir)
+        let s1 = ClockSettings(storagePaths: paths, legacyDefaults: nil)
+        #expect(s1.enableAudioGlow == false)
+        #expect(s1.audioGlowIntensity == .balanced)
+
+        s1.enableAudioGlow = true
+        s1.audioGlowIntensity = .vivid
+
+        let s2 = ClockSettings(storagePaths: paths, legacyDefaults: nil)
+        #expect(s2.enableAudioGlow == true)
+        #expect(s2.audioGlowIntensity == .vivid)
+    }
 }

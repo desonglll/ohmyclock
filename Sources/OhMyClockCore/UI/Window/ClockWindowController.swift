@@ -15,6 +15,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
     public let keyMonitor: KeyMonitorService
     public let easterEggs: EasterEggEngine
     public let focusTimer: FocusTimerEngine
+    public let audioMonitor: SystemAudioMonitorService
     public let launchAtLogin: LaunchAtLoginService
     public let updateChecker: UpdateCheckerService
     private let hotKeyService: GlobalHotKeyService
@@ -55,6 +56,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         keyMonitor: KeyMonitorService = KeyMonitorService(),
         easterEggs: EasterEggEngine = EasterEggEngine(),
         focusTimer: FocusTimerEngine = FocusTimerEngine(),
+        audioMonitor: SystemAudioMonitorService = SystemAudioMonitorService(),
         launchAtLogin: LaunchAtLoginService = LaunchAtLoginService(),
         updateChecker: UpdateCheckerService = UpdateCheckerService(),
         hotKeyService: GlobalHotKeyService = GlobalHotKeyService(),
@@ -66,6 +68,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         self.keyMonitor = keyMonitor
         self.easterEggs = easterEggs
         self.focusTimer = focusTimer
+        self.audioMonitor = audioMonitor
         self.launchAtLogin = launchAtLogin
         self.updateChecker = updateChecker
         self.hotKeyService = hotKeyService
@@ -241,6 +244,18 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         onSelectStandByDisplay: { [weak self] displayID in
             self?.selectStandByDisplay(displayID)
         },
+        onToggleAudioGlow: { [weak self] in
+            self?.toggleAudioGlow()
+        },
+        onSelectAudioGlowIntensity: { [weak self] intensity in
+            self?.selectAudioGlowIntensity(intensity)
+        },
+        onPreviewAudioGlow: { [weak self] in
+            self?.previewAudioGlow()
+        },
+        onOpenAudioPermissionSettings: { [weak self] in
+            self?.audioMonitor.openSystemAudioSettings()
+        },
         onCheckForUpdates: { [weak self] in
             self?.updateChecker.checkForUpdates()
         },
@@ -295,6 +310,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
             settings: settings,
             keyMonitor: keyMonitor,
             focusTimer: focusTimer,
+            audioMonitor: audioMonitor,
             actions: actions
         )
         let hosting = NSHostingView(rootView: rootView)
@@ -367,6 +383,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         }
         startIconicTimeEasterEggTimer()
         syncKeyMonitorConfiguration()
+        audioMonitor.configure(enabled: settings.enableAudioGlow)
 
         if settings.isClockVisible {
             showClockWindow()
@@ -544,6 +561,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
                 settings: settings,
                 keyMonitor: keyMonitor,
                 focusTimer: focusTimer,
+                audioMonitor: audioMonitor,
                 launchAtLogin: launchAtLogin,
                 updateChecker: updateChecker,
                 availableDisplays: { [weak self] in self?.connectedDisplays() ?? [] },
@@ -793,6 +811,28 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         panel?.invalidateShadow()
     }
 
+    public func toggleAudioGlow() {
+        settings.enableAudioGlow.toggle()
+        audioMonitor.configure(enabled: settings.enableAudioGlow)
+    }
+
+    public func setAudioGlowEnabled(_ enabled: Bool) {
+        guard settings.enableAudioGlow != enabled else { return }
+        settings.enableAudioGlow = enabled
+        audioMonitor.configure(enabled: enabled)
+    }
+
+    public func selectAudioGlowIntensity(_ intensity: AudioGlowIntensity) {
+        settings.audioGlowIntensity = intensity
+    }
+
+    public func previewAudioGlow() {
+        if !settings.isClockVisible {
+            setVisible(true)
+        }
+        audioMonitor.triggerPreview()
+    }
+
     public func toggleGhostMode() {
         settings.enableGhostMode.toggle()
         ghostController.configure(
@@ -1007,6 +1047,12 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
             case .toggle: keyMonitor.togglePrivacyPause()
             }
             syncKeyHUDState()
+        case .audioGlow(let state):
+            switch state {
+            case .on: setAudioGlowEnabled(true)
+            case .off: setAudioGlowEnabled(false)
+            case .toggle: toggleAudioGlow()
+            }
         case .clockVisibility(let state):
             switch state {
             case .on: setVisible(true)
@@ -1154,6 +1200,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
                 settings: settings,
                 focusTimer: focusTimer,
                 metrics: keyMonitor.metrics,
+                audioMonitor: audioMonitor,
                 onToggleStyle: { [weak self] in self?.toggleStyle() },
                 onCycleWidgetMode: { [weak self] in self?.cycleStandByWidgetMode() },
                 onExit: { [weak self] in self?.toggleFullscreenStandBy() }
@@ -1389,6 +1436,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
                 updateClockGeometry(animated: true)
                 updateHUDGeometry(animated: true)
                 syncKeyMonitorConfiguration()
+                audioMonitor.configure(enabled: settings.enableAudioGlow)
             }
             let verb = mode == .merge ? L10n.t("alert.import.verbMerged") : L10n.t("alert.import.verbReplaced")
             presentAlert(
@@ -1772,6 +1820,7 @@ public final class ClockWindowController: NSObject, NSWindowDelegate {
         idleStandByMonitor.stop()
         sleepGuard.endPreventingSleep()
         focusTimer.stop()
+        audioMonitor.stop()
         easterEggs.dismiss()
         settings.persist()
         keyMonitor.stop()

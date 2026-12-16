@@ -376,6 +376,33 @@ public struct MenuBarMenuView: View {
             }
         }
 
+        Menu(L10n.t("audioGlow.menuTitle")) {
+            Toggle(L10n.t("audioGlow.toggle"), isOn: Binding(
+                get: { settings.enableAudioGlow },
+                set: { _ in actions.onToggleAudioGlow() }
+            ))
+
+            Divider()
+
+            ForEach(AudioGlowIntensity.allCases) { preset in
+                Button {
+                    actions.onSelectAudioGlowIntensity(preset)
+                } label: {
+                    if settings.audioGlowIntensity == preset {
+                        Label(preset.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(preset.displayName)
+                    }
+                }
+            }
+
+            Divider()
+
+            Button(L10n.t("audioGlow.preview")) {
+                actions.onPreviewAudioGlow()
+            }
+        }
+
         Divider()
 
         if case .updateAvailable(let tag, _) = updateChecker.status {
