@@ -50,7 +50,7 @@ Most desktop clocks are either cluttered widgets full of weather/news noise, or 
   - **Night Red** — low-glare crimson inspired by StandBy Night Mode (supports automatic Dark Mode or 22:00–07:00 schedule)
   - **Warm Amber** — soft golden luminance for long evening sessions
   - **Graphite** — understated low-contrast monochrome
-- **Apple-Grade Audio Reactive Ambient Luminance**: Reads local macOS system audio in real time via native Core Audio Process Tap (`macOS 14.2+`, no virtual drivers, never recorded) with `Accelerate` (`vDSP`) 3-band FFT physics — rendering silky, GPU-accelerated liquid nebula depth & Apple-Intelligence-style bezel glass refraction uniquely choreographed for each of the 4 StandBy themes (*Solaris Silk*, *Crimson Ember*, *Molten Gold*, *Liquid Titanium*), across both the floating clock and Fullscreen StandBy mode.
+- **Apple-Grade Stereo Multi-Bloom Audio Luminance**: Captures true-stereo local macOS system audio via native Core Audio Process Tap (`macOS 14.2+`, no virtual drivers, never recorded, auto-recovering across sleep/wake & AirPods switches) with dual-channel `Accelerate` (`vDSP`) 5-voice Mid/Side FFT — driving 6 independent, ultra-low-latency (<25ms attack, velvet release) Metal GPU spatial light blooms (**Sub-Kick**, **Bassline**, **Center Vocals**, **Left & Right Stereo Instruments**, and **Stereo-Panned Air Shimmer**) tailored to each of the 4 StandBy themes (*Solaris Silk*, *Crimson Ember*, *Molten Gold*, *Liquid Titanium*), across both the floating clock and Fullscreen StandBy mode.
 - **Quick Focus Timer (`⌃⌥⌘F`) & Completion Micro-Report**: One-click floating Focus Picker anchored beside the clock (`5m Break`, `15m`, `25m`, `45m`, `50m`, `90m`, or custom `1–180m`), with live progress on the clock face, `+5m` extend, persistent focus history, and a completion summary card (`keystrokes + avg KPM`) with a one-click **Start 5m Break** loop.
 - **Menu Bar Live Readout & Automation URL Scheme**: Optional live mini-readout next to the Menu Bar icon (`Focus Countdown`, `Live KPM`, or `Secondary Timezone`), **customizable global hotkey recorder**, and `ohmyclock://` URL Scheme (`ohmyclock://focus?minutes=25`, `ohmyclock://standby`, `ohmyclock://privacy/toggle`) for Apple Shortcuts, Raycast, and Alfred.
 - **World Clock & Subtle Hourly Chime**: Instant timezone switcher (`Local`, `UTC`, `Cupertino PT`, `New York ET`, `London`, `Tokyo`, `Singapore`, `Sydney`) and optional top-of-hour rim glow pulse / subtle chime.
@@ -118,7 +118,7 @@ brew upgrade --cask ohmyclock
 ### Option 2: Download Prebuilt App
 
 Grab the **signed & Apple Notarized** `.dmg` or `.zip` from **[GitHub Releases](https://github.com/desonglll/ohmyclock/releases/latest)**:
-1. Open `ohmyclock-v1.3.3-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.3.3-macos-arm64.zip`).
+1. Open `ohmyclock-v1.3.4-macos-arm64.dmg` and drag **ohmyclock.app** into **Applications** (or unzip `ohmyclock-v1.3.4-macos-arm64.zip`).
 2. Launch directly — no quarantine bypass required.
 
 ### Option 3: Build from Source

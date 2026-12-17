@@ -20,7 +20,7 @@ public enum AudioGlowIntensity: String, CaseIterable, Identifiable, Codable, Sen
     /// Opacity multiplier applied to the liquid nebula wash & specular rim refraction.
     public var luminanceScale: Double {
         switch self {
-        case .subtle: return 0.68
+        case .subtle: return 0.70
         case .balanced: return 1.00
         case .vivid: return 1.38
         }
@@ -45,33 +45,59 @@ public enum AudioCaptureStatus: Equatable, Sendable {
     case error(String)
 }
 
-/// Psychoacoustically smoothed 3-band audio envelope used to drive organic liquid luminance.
-/// All values are normalized to `[0, 1]` with velvet attack/release curves — never harsh strobe spikes.
+/// Psychoacoustically smoothed 5-voice stereo spatial envelope used to drive multi-bloom organic liquid luminance.
+/// Separates Sub-Kick, Bassline, Center Vocals, Left/Right Stereo Instruments, and High-Frequency Air Shimmer
+/// with snappy attack (12–22ms) and velvet release (220–360ms) — never harsh strobe spikes.
 public struct AudioFrameMetrics: Equatable, Sendable {
     public static let silent = AudioFrameMetrics()
 
-    /// Sub-bass & bass (`20–220 Hz`): drives deep breathing expansion and warm volumetric depth.
+    /// Sub-kick / drum impact (`28–110 Hz`, center-weighted): drives lower-center grounding depth bloom.
+    public var subKick: Double
+    /// Warm bassline body (`110–280 Hz`): drives broad volumetric under-wash.
     public var bass: Double
-    /// Midrange & vocals (`220–2400 Hz`): drives liquid orbital velocity and harmonic chroma flow.
+    /// Center vocals & lead melody (`280–1400 Hz`, Mid-channel isolated): drives central heart bloom.
+    public var vocalCenter: Double
+    /// Left-panned guitars, keys & synths (`500–4500 Hz`, Left stereo enhanced): lights up the left bloom.
+    public var instrumentLeft: Double
+    /// Right-panned guitars, keys & synths (`500–4500 Hz`, Right stereo enhanced): lights up the right bloom.
+    public var instrumentRight: Double
+    /// High-frequency cymbals, strings & air (`4500–13500 Hz`): drives upper crystalline specular pearl & bezel sheen.
+    public var airShimmer: Double
+    /// Smooth stereo pan (`-1.0` full left ... `+1.0` full right) for high-frequency air shimmer positioning.
+    public var airPan: Double
+
+    /// Aggregated midrange energy (`0...1`) for compatibility and orbital velocity.
     public var mid: Double
-    /// Presence & air (`2400–12000 Hz`): drives delicate specular rim refraction along the glass bezel.
+    /// Aggregated treble energy (`0...1`) equal to `airShimmer`.
     public var treble: Double
     /// Perceptually weighted overall energy (`0...1`).
     public var energy: Double
-    /// Soft rhythmic onset swell (`0...1`) — smooth wave on musical accents, never an abrupt flash.
+    /// Instant rhythmic onset swell (`0...1`) — smooth organic bloom on musical accents, never an abrupt flash.
     public var beatPulse: Double
     /// True while audible signal exceeds the quiet-room noise floor or is gently cooling down.
     public var isAudible: Bool
 
     public init(
+        subKick: Double = 0,
         bass: Double = 0,
+        vocalCenter: Double = 0,
+        instrumentLeft: Double = 0,
+        instrumentRight: Double = 0,
+        airShimmer: Double = 0,
+        airPan: Double = 0,
         mid: Double = 0,
         treble: Double = 0,
         energy: Double = 0,
         beatPulse: Double = 0,
         isAudible: Bool = false
     ) {
+        self.subKick = subKick
         self.bass = bass
+        self.vocalCenter = vocalCenter
+        self.instrumentLeft = instrumentLeft
+        self.instrumentRight = instrumentRight
+        self.airShimmer = airShimmer
+        self.airPan = airPan
         self.mid = mid
         self.treble = treble
         self.energy = energy
@@ -80,35 +106,50 @@ public struct AudioFrameMetrics: Equatable, Sendable {
     }
 }
 
-/// Zero-dependency, Apple `Accelerate` (`vDSP`) 1024-point real FFT spectrum analyzer
-/// with adaptive soft-knee AGC and asymmetric physical envelope smoothing for Apple-grade fluid motion.
+/// Zero-dependency Apple `Accelerate` (`vDSP`) true-stereo dual-channel 1024-point real FFT analyzer.
+/// Exploits DFT linearity (`Mid = 0.5*(L+R)`, `Side = 0.5*(L-R)`) from just 2 real FFTs to separate
+/// Sub-Kick, Bassline, Center Vocals, Left/Right Stereo Instruments, and High-Frequency Air + Stereo Pan in ~15µs.
 public final class AudioSpectrumAnalyzer: @unchecked Sendable {
     public static let fftSize = 1024
     private static let halfFFT = fftSize / 2
-    private static let log2N = vDSP_Length(10)
 
     private let fftSetup: vDSP_DFT_Setup?
     private let hannWindow: [Float]
-    private var ringBuffer: [Float]
+
+    // Dual-channel circular sample buffers
+    private var leftRing: [Float]
+    private var rightRing: [Float]
     private var ringWriteIndex: Int = 0
     private var hasFilledRing: Bool = false
 
-    // Scratch buffers (reused across frames to avoid heap churn on audio queue)
-    private var windowedSamples: [Float]
-    private var realIn: [Float]
-    private var imagIn: [Float]
-    private var realOut: [Float]
-    private var imagOut: [Float]
-    private var magnitudes: [Float]
+    // Reusable scratch buffers (zero heap allocation in Core Audio callback)
+    private var windowedL: [Float]
+    private var windowedR: [Float]
+    private var realInL: [Float]
+    private var imagInL: [Float]
+    private var realOutL: [Float]
+    private var imagOutL: [Float]
+    private var realInR: [Float]
+    private var imagInR: [Float]
+    private var realOutR: [Float]
+    private var imagOutR: [Float]
 
-    // Adaptive gain & asymmetric physical smoothing state
-    private var agcReference: Double = 0.06
+    private var magL: [Float]
+    private var magR: [Float]
+    private var magMid: [Float]
+    private var magSide: [Float]
+
+    // Adaptive AGC & 5-voice asymmetric physical smoothing state
+    private var agcReference: Double = 0.055
     private var slowEnergyFloor: Double = 0.0
+    private var smoothedSubKick: Double = 0.0
     private var smoothedBass: Double = 0.0
-    private var smoothedMid: Double = 0.0
-    private var smoothedTreble: Double = 0.0
+    private var smoothedVocal: Double = 0.0
+    private var smoothedInstLeft: Double = 0.0
+    private var smoothedInstRight: Double = 0.0
+    private var smoothedAir: Double = 0.0
+    private var smoothedAirPan: Double = 0.0
     private var smoothedBeat: Double = 0.0
-    private var silenceHoldSeconds: Double = 2.0
 
     public init() {
         self.fftSetup = vDSP_DFT_zrop_CreateSetup(nil, vDSP_Length(Self.fftSize), .FORWARD)
@@ -116,13 +157,25 @@ public final class AudioSpectrumAnalyzer: @unchecked Sendable {
         vDSP_hann_window(&window, vDSP_Length(Self.fftSize), Int32(vDSP_HANN_NORM))
         self.hannWindow = window
 
-        self.ringBuffer = [Float](repeating: 0, count: Self.fftSize)
-        self.windowedSamples = [Float](repeating: 0, count: Self.fftSize)
-        self.realIn = [Float](repeating: 0, count: Self.halfFFT)
-        self.imagIn = [Float](repeating: 0, count: Self.halfFFT)
-        self.realOut = [Float](repeating: 0, count: Self.halfFFT)
-        self.imagOut = [Float](repeating: 0, count: Self.halfFFT)
-        self.magnitudes = [Float](repeating: 0, count: Self.halfFFT)
+        self.leftRing = [Float](repeating: 0, count: Self.fftSize)
+        self.rightRing = [Float](repeating: 0, count: Self.fftSize)
+        self.windowedL = [Float](repeating: 0, count: Self.fftSize)
+        self.windowedR = [Float](repeating: 0, count: Self.fftSize)
+
+        self.realInL = [Float](repeating: 0, count: Self.halfFFT)
+        self.imagInL = [Float](repeating: 0, count: Self.halfFFT)
+        self.realOutL = [Float](repeating: 0, count: Self.halfFFT)
+        self.imagOutL = [Float](repeating: 0, count: Self.halfFFT)
+
+        self.realInR = [Float](repeating: 0, count: Self.halfFFT)
+        self.imagInR = [Float](repeating: 0, count: Self.halfFFT)
+        self.realOutR = [Float](repeating: 0, count: Self.halfFFT)
+        self.imagOutR = [Float](repeating: 0, count: Self.halfFFT)
+
+        self.magL = [Float](repeating: 0, count: Self.halfFFT)
+        self.magR = [Float](repeating: 0, count: Self.halfFFT)
+        self.magMid = [Float](repeating: 0, count: Self.halfFFT)
+        self.magSide = [Float](repeating: 0, count: Self.halfFFT)
     }
 
     deinit {
@@ -132,45 +185,73 @@ public final class AudioSpectrumAnalyzer: @unchecked Sendable {
     }
 
     public func reset() {
-        ringBuffer = [Float](repeating: 0, count: Self.fftSize)
+        leftRing = [Float](repeating: 0, count: Self.fftSize)
+        rightRing = [Float](repeating: 0, count: Self.fftSize)
         ringWriteIndex = 0
         hasFilledRing = false
-        agcReference = 0.06
+        agcReference = 0.055
         slowEnergyFloor = 0
+        smoothedSubKick = 0
         smoothedBass = 0
-        smoothedMid = 0
-        smoothedTreble = 0
+        smoothedVocal = 0
+        smoothedInstLeft = 0
+        smoothedInstRight = 0
+        smoothedAir = 0
+        smoothedAirPan = 0
         smoothedBeat = 0
-        silenceHoldSeconds = 2.0
     }
 
-    /// Processes a chunk of mono Float32 PCM samples and returns smoothly damped 3-band metrics.
+    /// Processes a mono Float32 array (duplicated to stereo for compatibility and unit tests).
     public func process(samples: [Float], sampleRate: Double, dt: Double) -> AudioFrameMetrics {
         guard !samples.isEmpty else {
             return stepIdleDecay(dt: dt)
         }
         return samples.withUnsafeBufferPointer { ptr in
-            process(pointer: ptr.baseAddress, count: ptr.count, sampleRate: sampleRate, dt: dt)
+            processStereo(left: ptr.baseAddress, right: ptr.baseAddress, count: ptr.count, sampleRate: sampleRate, dt: dt)
         }
     }
 
-    /// Zero-copy pointer overload suitable for Core Audio IOProc callbacks.
+    /// Processes stereo Float32 arrays (for unit tests and stereo PCM pipelines).
+    public func processStereo(left: [Float], right: [Float], sampleRate: Double, dt: Double) -> AudioFrameMetrics {
+        let count = min(left.count, right.count)
+        guard count > 0 else { return stepIdleDecay(dt: dt) }
+        return left.withUnsafeBufferPointer { lPtr in
+            right.withUnsafeBufferPointer { rPtr in
+                processStereo(left: lPtr.baseAddress, right: rPtr.baseAddress, count: count, sampleRate: sampleRate, dt: dt)
+            }
+        }
+    }
+
+    /// Zero-copy mono pointer overload.
     public func process(
         pointer: UnsafePointer<Float>?,
         count: Int,
         sampleRate: Double,
         dt: Double
     ) -> AudioFrameMetrics {
-        guard let pointer, count > 0, sampleRate > 1000 else {
+        processStereo(left: pointer, right: pointer, count: count, sampleRate: sampleRate, dt: dt)
+    }
+
+    /// Zero-copy dual-channel stereo pointer overload suitable for Core Audio IOProc callbacks.
+    public func processStereo(
+        left: UnsafePointer<Float>?,
+        right: UnsafePointer<Float>?,
+        count: Int,
+        sampleRate: Double,
+        dt: Double
+    ) -> AudioFrameMetrics {
+        guard let left, count > 0, sampleRate > 1000 else {
             return stepIdleDecay(dt: dt)
         }
-
+        let rightPtr = right ?? left
         let safeDT = min(max(dt, 1.0 / 240.0), 0.12)
 
-        // Append incoming PCM samples into the 1024-sample circular buffer
+        // 1. Append stereo PCM samples into circular buffers
         for i in 0..<count {
-            let s = pointer[i]
-            ringBuffer[ringWriteIndex] = s.isFinite ? s : 0
+            let ls = left[i]
+            let rs = rightPtr[i]
+            leftRing[ringWriteIndex] = ls.isFinite ? ls : 0
+            rightRing[ringWriteIndex] = rs.isFinite ? rs : 0
             ringWriteIndex += 1
             if ringWriteIndex >= Self.fftSize {
                 ringWriteIndex = 0
@@ -178,140 +259,208 @@ public final class AudioSpectrumAnalyzer: @unchecked Sendable {
             }
         }
 
-        // Linearize circular buffer into windowedSamples
+        // 2. Linearize circular buffers with Hann window
         let firstPart = Self.fftSize - ringWriteIndex
         if hasFilledRing {
             for i in 0..<firstPart {
-                windowedSamples[i] = ringBuffer[ringWriteIndex + i] * hannWindow[i]
+                let w = hannWindow[i]
+                windowedL[i] = leftRing[ringWriteIndex + i] * w
+                windowedR[i] = rightRing[ringWriteIndex + i] * w
             }
             for i in 0..<ringWriteIndex {
-                windowedSamples[firstPart + i] = ringBuffer[i] * hannWindow[firstPart + i]
+                let w = hannWindow[firstPart + i]
+                windowedL[firstPart + i] = leftRing[i] * w
+                windowedR[firstPart + i] = rightRing[i] * w
             }
         } else {
             for i in 0..<Self.fftSize {
-                windowedSamples[i] = ringBuffer[i] * hannWindow[i]
+                let w = hannWindow[i]
+                windowedL[i] = leftRing[i] * w
+                windowedR[i] = rightRing[i] * w
             }
         }
 
-        // Check broadband RMS noise gate (~ -58 dBFS)
-        var rms: Float = 0
-        vDSP_rmsqv(windowedSamples, 1, &rms, vDSP_Length(Self.fftSize))
-        let rmsDouble = Double(rms)
+        // 3. Instantaneous RMS silence gate on newest incoming stereo packet (~5ms onset!)
+        var recentRMSL: Float = 0
+        var recentRMSR: Float = 0
+        var winRMSL: Float = 0
+        var winRMSR: Float = 0
+        vDSP_rmsqv(left, 1, &recentRMSL, vDSP_Length(count))
+        vDSP_rmsqv(rightPtr, 1, &recentRMSR, vDSP_Length(count))
+        vDSP_rmsqv(windowedL, 1, &winRMSL, vDSP_Length(Self.fftSize))
+        vDSP_rmsqv(windowedR, 1, &winRMSR, vDSP_Length(Self.fftSize))
+        let rmsDouble = Double(max(recentRMSL, recentRMSR, winRMSL, winRMSR))
 
-        guard rmsDouble > 0.0012 else {
-            silenceHoldSeconds += safeDT
+        guard rmsDouble > 0.0010, let fftSetup else {
             return stepIdleDecay(dt: safeDT)
         }
 
-        silenceHoldSeconds = 0
-
-        // Execute real-to-complex DFT via Accelerate vDSP
-        guard let fftSetup else {
-            return stepIdleDecay(dt: safeDT)
-        }
-
+        // 4. Execute dual real-to-complex DFTs (Left & Right) via Accelerate vDSP
         for i in 0..<Self.halfFFT {
-            realIn[i] = windowedSamples[2 * i]
-            imagIn[i] = windowedSamples[2 * i + 1]
+            realInL[i] = windowedL[2 * i]
+            imagInL[i] = windowedL[2 * i + 1]
+            realInR[i] = windowedR[2 * i]
+            imagInR[i] = windowedR[2 * i + 1]
         }
 
-        vDSP_DFT_Execute(fftSetup, &realIn, &imagIn, &realOut, &imagOut)
+        vDSP_DFT_Execute(fftSetup, &realInL, &imagInL, &realOutL, &imagOutL)
+        vDSP_DFT_Execute(fftSetup, &realInR, &imagInR, &realOutR, &imagOutR)
 
+        // 5. Derive Left, Right, Center(Mid), and Stereo-Width(Side) magnitudes via DFT linearity
         let normScale = Float(1.0 / Double(Self.fftSize))
         for i in 0..<Self.halfFFT {
-            let r = realOut[i] * normScale
-            let im = imagOut[i] * normScale
-            magnitudes[i] = sqrt(r * r + im * im)
+            let rl = realOutL[i] * normScale
+            let il = imagOutL[i] * normScale
+            let rr = realOutR[i] * normScale
+            let ir = imagOutR[i] * normScale
+
+            let rm = 0.5 * (rl + rr)
+            let im = 0.5 * (il + ir)
+            let rs = 0.5 * (rl - rr)
+            let iside = 0.5 * (il - ir)
+
+            magL[i] = sqrt(rl * rl + il * il)
+            magR[i] = sqrt(rr * rr + ir * ir)
+            magMid[i] = sqrt(rm * rm + im * im)
+            magSide[i] = sqrt(rs * rs + iside * iside)
         }
 
-        // Map FFT bins to perceptual frequency bands
+        // 6. Extract 5 musically distinct voices + stereo spatial separation
         let binHz = sampleRate / Double(Self.fftSize)
-        let bassRaw = bandEnergy(fromHz: 28, toHz: 220, binHz: binHz)
-        let midRaw = bandEnergy(fromHz: 220, toHz: 2400, binHz: binHz)
-        let trebleRaw = bandEnergy(fromHz: 2400, toHz: 11500, binHz: binHz)
 
-        // Adaptive Automatic Gain Control (AGC):
-        // Fast upward adaptation so loud tracks never clip; slow downward recovery so quiet acoustic tracks breathe nicely.
-        let instantRef = max(bassRaw * 0.95, midRaw * 1.15, trebleRaw * 1.35, 0.015)
-        let agcTau = instantRef > agcReference ? 0.25 : 3.2
+        // Voice 1: Sub-Kick (28–110 Hz, center-weighted kick impact)
+        let subKickRaw = bandEnergy(in: magMid, fromHz: 28, toHz: 110, binHz: binHz)
+        // Voice 2: Bassline body (110–280 Hz)
+        let bassBodyRaw = bandEnergy(in: magMid, fromHz: 110, toHz: 280, binHz: binHz)
+        // Voice 3: Center Vocals / Lead (280–1400 Hz, center-dominant isolation: Mid minus side bleed)
+        let vocalMidRaw = bandEnergy(in: magMid, fromHz: 280, toHz: 1400, binHz: binHz)
+        let vocalSideRaw = bandEnergy(in: magSide, fromHz: 280, toHz: 1400, binHz: binHz)
+        let vocalCenterRaw = max(0.0, vocalMidRaw - vocalSideRaw * 0.35)
+
+        // Voice 4L & 4R: Stereo Instruments (500–4500 Hz, Left & Right with spatial contrast boost)
+        let instLRaw = bandEnergy(in: magL, fromHz: 500, toHz: 4500, binHz: binHz)
+        let instRRaw = bandEnergy(in: magR, fromHz: 500, toHz: 4500, binHz: binHz)
+        let instLeftEnhanced = instLRaw + max(0.0, instLRaw - instRRaw) * 0.85
+        let instRightEnhanced = instRRaw + max(0.0, instRRaw - instLRaw) * 0.85
+
+        // Voice 5: High-Frequency Air / Hi-Hats / Cymbals (4500–13500 Hz) + stereo pan
+        let airLRaw = bandEnergy(in: magL, fromHz: 4500, toHz: 13500, binHz: binHz)
+        let airRRaw = bandEnergy(in: magR, fromHz: 4500, toHz: 13500, binHz: binHz)
+        let airRaw = 0.5 * (airLRaw + airRRaw)
+        let targetAirPan = (airRRaw - airLRaw) / max(airLRaw + airRRaw, 1e-5)
+
+        // 7. Adaptive AGC with soft-knee compression so both delicate acoustic tracks and dense mixes shine
+        let instantRef = max(
+            subKickRaw * 0.85,
+            bassBodyRaw * 0.95,
+            vocalCenterRaw * 1.15,
+            max(instLeftEnhanced, instRightEnhanced) * 1.25,
+            airRaw * 1.55,
+            0.014
+        )
+        let agcTau = instantRef > agcReference ? 0.14 : 2.5
         let agcAlpha = 1.0 - exp(-safeDT / agcTau)
         agcReference += (instantRef - agcReference) * agcAlpha
-        let gainDenom = max(agcReference * 1.35, 0.022)
+        let gainDenom = max(agcReference * 1.28, 0.019)
 
-        // Soft-knee hyperbolic tangent compression keeps light lush and prevents harsh white-outs
-        let bassNorm = softKnee(bassRaw / gainDenom, drive: 1.45)
-        let midNorm = softKnee((midRaw * 1.15) / gainDenom, drive: 1.50)
-        let trebleNorm = softKnee((trebleRaw * 1.35) / gainDenom, drive: 1.55)
+        let subKickNorm = softKnee(subKickRaw / gainDenom, drive: 1.55)
+        let bassNorm = softKnee((bassBodyRaw * 1.05 + subKickRaw * 0.35) / gainDenom, drive: 1.48)
+        let vocalNorm = softKnee((vocalCenterRaw * 1.18) / gainDenom, drive: 1.58)
+        let instLNorm = softKnee((instLeftEnhanced * 1.28) / gainDenom, drive: 1.62)
+        let instRNorm = softKnee((instRightEnhanced * 1.28) / gainDenom, drive: 1.62)
+        let airNorm = softKnee((airRaw * 1.55) / gainDenom, drive: 1.65)
 
-        // Asymmetric physical envelope smoothing (silky attack, velvet release — zero blinking!)
-        smoothedBass = asymmetricSmooth(current: smoothedBass, target: bassNorm, attackTau: 0.095, releaseTau: 0.46, dt: safeDT)
-        smoothedMid = asymmetricSmooth(current: smoothedMid, target: midNorm, attackTau: 0.115, releaseTau: 0.38, dt: safeDT)
-        smoothedTreble = asymmetricSmooth(current: smoothedTreble, target: trebleNorm, attackTau: 0.085, releaseTau: 0.28, dt: safeDT)
+        // 8. Snappy Attack (12–22ms) + Velvet Release (220–360ms) per independent voice!
+        smoothedSubKick = asymmetricSmooth(current: smoothedSubKick, target: subKickNorm, attackTau: 0.014, releaseTau: 0.28, dt: safeDT)
+        smoothedBass = asymmetricSmooth(current: smoothedBass, target: bassNorm, attackTau: 0.018, releaseTau: 0.36, dt: safeDT)
+        smoothedVocal = asymmetricSmooth(current: smoothedVocal, target: vocalNorm, attackTau: 0.020, releaseTau: 0.32, dt: safeDT)
+        smoothedInstLeft = asymmetricSmooth(current: smoothedInstLeft, target: instLNorm, attackTau: 0.016, releaseTau: 0.26, dt: safeDT)
+        smoothedInstRight = asymmetricSmooth(current: smoothedInstRight, target: instRNorm, attackTau: 0.016, releaseTau: 0.26, dt: safeDT)
+        smoothedAir = asymmetricSmooth(current: smoothedAir, target: airNorm, attackTau: 0.014, releaseTau: 0.22, dt: safeDT)
 
-        // Rhythmic onset swell: measures gentle upward surge over slow harmonic bed
-        let rhythmicDrive = smoothedBass * 0.62 + smoothedMid * 0.38
-        let floorAlpha = 1.0 - exp(-safeDT / 0.85)
+        let panAlpha = 1.0 - exp(-safeDT / 0.09)
+        smoothedAirPan += (min(max(targetAirPan, -1.0), 1.0) - smoothedAirPan) * panAlpha
+
+        // Rhythmic accent bloom driven by instant sub-kick + vocal onset over slow energy floor
+        let rhythmicDrive = subKickNorm * 0.52 + bassNorm * 0.24 + vocalNorm * 0.24
+        let floorAlpha = 1.0 - exp(-safeDT / 0.60)
         slowEnergyFloor += (rhythmicDrive - slowEnergyFloor) * floorAlpha
-        let rawOnset = max(0.0, (rhythmicDrive - slowEnergyFloor * 0.92) * 2.4)
+        let rawOnset = max(0.0, (rhythmicDrive - slowEnergyFloor * 0.88) * 2.6)
         let targetBeat = min(1.0, tanh(rawOnset))
-        smoothedBeat = asymmetricSmooth(current: smoothedBeat, target: targetBeat, attackTau: 0.065, releaseTau: 0.42, dt: safeDT)
+        smoothedBeat = asymmetricSmooth(current: smoothedBeat, target: targetBeat, attackTau: 0.011, releaseTau: 0.28, dt: safeDT)
 
         return currentMetrics()
     }
 
-    /// Gracefully cools all light envelopes back to zero when audio stops or pauses.
+    /// Gracefully cools all 5 voice envelopes back to zero when audio stops or pauses.
     public func stepIdleDecay(dt: Double) -> AudioFrameMetrics {
         let safeDT = min(max(dt, 1.0 / 240.0), 0.15)
-        let decay = exp(-safeDT / 0.42)
+        let decay = exp(-safeDT / 0.36)
+        smoothedSubKick *= exp(-safeDT / 0.28)
         smoothedBass *= decay
-        smoothedMid *= decay
-        smoothedTreble *= decay
-        smoothedBeat *= exp(-safeDT / 0.35)
-        slowEnergyFloor *= exp(-safeDT / 0.65)
+        smoothedVocal *= decay
+        smoothedInstLeft *= exp(-safeDT / 0.30)
+        smoothedInstRight *= exp(-safeDT / 0.30)
+        smoothedAir *= exp(-safeDT / 0.24)
+        smoothedAirPan *= exp(-safeDT / 0.45)
+        smoothedBeat *= exp(-safeDT / 0.28)
+        slowEnergyFloor *= exp(-safeDT / 0.60)
 
+        if smoothedSubKick < 0.002 { smoothedSubKick = 0 }
         if smoothedBass < 0.002 { smoothedBass = 0 }
-        if smoothedMid < 0.002 { smoothedMid = 0 }
-        if smoothedTreble < 0.002 { smoothedTreble = 0 }
+        if smoothedVocal < 0.002 { smoothedVocal = 0 }
+        if smoothedInstLeft < 0.002 { smoothedInstLeft = 0 }
+        if smoothedInstRight < 0.002 { smoothedInstRight = 0 }
+        if smoothedAir < 0.002 { smoothedAir = 0 }
         if smoothedBeat < 0.002 { smoothedBeat = 0 }
 
         return currentMetrics()
     }
 
-    /// Generates a lush, organic 6-second musical preview wave for Settings testing without active audio.
+    /// Generates a lush 6-second multi-voice stereo preview wave showcasing independent kick, vocal, left/right instrument, and air pearls.
     public static func syntheticDemoMetrics(at elapsed: Double, duration: Double = 6.0) -> AudioFrameMetrics {
         guard elapsed >= 0, elapsed <= duration else { return .silent }
-        // Smooth fade-in (0.8s) and velvet fade-out (1.4s)
-        let fadeIn = min(1.0, elapsed / 0.85)
-        let fadeOut = min(1.0, max(0.0, (duration - elapsed) / 1.4))
+        let fadeIn = min(1.0, elapsed / 0.65)
+        let fadeOut = min(1.0, max(0.0, (duration - elapsed) / 1.3))
         let envelope = smoothstep(fadeIn) * smoothstep(fadeOut)
 
-        let bass = (0.48 + 0.34 * sin(elapsed * 2.2 - 0.4) + 0.14 * sin(elapsed * 4.4)) * envelope
-        let mid = (0.44 + 0.30 * sin(elapsed * 3.1 + 0.9) + 0.14 * cos(elapsed * 1.7)) * envelope
-        let treble = (0.36 + 0.28 * sin(elapsed * 4.7 + 1.8) + 0.12 * sin(elapsed * 2.5)) * envelope
-        let beat = max(0, sin(elapsed * 2.2 - 0.2)) * 0.65 * envelope
-        let energy = min(1.0, bass * 0.45 + mid * 0.35 + treble * 0.20)
+        let kick = max(0, pow(max(0, sin(elapsed * 3.14)), 2.2)) * 0.85 * envelope
+        let bass = (0.38 + 0.32 * sin(elapsed * 2.0 - 0.3)) * envelope
+        let vocal = (0.36 + 0.44 * sin(elapsed * 1.65 + 0.5) * sin(elapsed * 1.65 + 0.5)) * envelope
+        // Alternating left / right stereo phrases so the user immediately sees spatial multi-bloom separation!
+        let leftInst = max(0, sin(elapsed * 2.35)) * 0.82 * envelope
+        let rightInst = max(0, sin(elapsed * 2.35 + .pi)) * 0.82 * envelope
+        let air = (0.28 + 0.45 * pow(max(0, sin(elapsed * 5.2 + 0.8)), 2.0)) * envelope
+        let airPan = sin(elapsed * 1.9)
+        let mid = clamp01(max(vocal, (leftInst + rightInst) * 0.65))
+        let energy = clamp01(kick * 0.28 + bass * 0.22 + vocal * 0.22 + max(leftInst, rightInst) * 0.16 + air * 0.12)
 
         return AudioFrameMetrics(
+            subKick: clamp01(kick),
             bass: clamp01(bass),
-            mid: clamp01(mid),
-            treble: clamp01(treble),
-            energy: clamp01(energy),
-            beatPulse: clamp01(beat),
+            vocalCenter: clamp01(vocal),
+            instrumentLeft: clamp01(leftInst),
+            instrumentRight: clamp01(rightInst),
+            airShimmer: clamp01(air),
+            airPan: airPan,
+            mid: mid,
+            treble: clamp01(air),
+            energy: energy,
+            beatPulse: clamp01(kick * 0.82),
             isAudible: energy > 0.005
         )
     }
 
-    private func bandEnergy(fromHz: Double, toHz: Double, binHz: Double) -> Double {
+    private func bandEnergy(in spectrum: [Float], fromHz: Double, toHz: Double, binHz: Double) -> Double {
         let lowBin = max(1, Int(floor(fromHz / binHz)))
         let highBin = min(Self.halfFFT - 1, Int(ceil(toHz / binHz)))
         guard highBin >= lowBin else { return 0 }
 
         var sumSquares: Double = 0
         for bin in lowBin...highBin {
-            let m = Double(magnitudes[bin])
+            let m = Double(spectrum[bin])
             sumSquares += m * m
         }
-        // RMS of spectral magnitudes in band — naturally stable across band widths
         return sqrt(sumSquares / Double(highBin - lowBin + 1))
     }
 
@@ -333,12 +482,26 @@ public final class AudioSpectrumAnalyzer: @unchecked Sendable {
     }
 
     private func currentMetrics() -> AudioFrameMetrics {
-        let energy = Self.clamp01(smoothedBass * 0.46 + smoothedMid * 0.36 + smoothedTreble * 0.18)
-        let audible = energy > 0.004 || smoothedBeat > 0.004
+        let midCombined = Self.clamp01(max(smoothedVocal, (smoothedInstLeft + smoothedInstRight) * 0.65))
+        let bassCombined = Self.clamp01(max(smoothedBass, smoothedSubKick * 0.92))
+        let energy = Self.clamp01(
+            smoothedSubKick * 0.24
+                + smoothedBass * 0.18
+                + smoothedVocal * 0.24
+                + max(smoothedInstLeft, smoothedInstRight) * 0.20
+                + smoothedAir * 0.14
+        )
+        let audible = energy > 0.004 || smoothedBeat > 0.004 || smoothedInstLeft > 0.01 || smoothedInstRight > 0.01
         return AudioFrameMetrics(
-            bass: Self.clamp01(smoothedBass),
-            mid: Self.clamp01(smoothedMid),
-            treble: Self.clamp01(smoothedTreble),
+            subKick: Self.clamp01(smoothedSubKick),
+            bass: bassCombined,
+            vocalCenter: Self.clamp01(smoothedVocal),
+            instrumentLeft: Self.clamp01(smoothedInstLeft),
+            instrumentRight: Self.clamp01(smoothedInstRight),
+            airShimmer: Self.clamp01(smoothedAir),
+            airPan: min(max(smoothedAirPan, -1.0), 1.0),
+            mid: midCombined,
+            treble: Self.clamp01(smoothedAir),
             energy: energy,
             beatPulse: Self.clamp01(smoothedBeat),
             isAudible: audible

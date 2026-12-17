@@ -1215,7 +1215,8 @@ public struct ClockSettingsView: View {
     }
 }
 
-/// Isolated 3-band live indicator so `ClockSettingsView` never re-renders at 30 fps while music plays.
+/// Isolated 5-voice stereo live indicator (`Kick · Left · Vocal · Right · Air`)
+/// so `ClockSettingsView` never re-renders at 60 fps while music plays.
 private struct AudioLevelBarsView: View {
     let settings: ClockSettings
     let audioMonitor: SystemAudioMonitorService
@@ -1224,19 +1225,24 @@ private struct AudioLevelBarsView: View {
     var body: some View {
         if settings.enableAudioGlow || audioMonitor.isPreviewActive {
             let m = audioMonitor.metrics
-            HStack(spacing: 2.5) {
+            HStack(spacing: 2) {
                 Capsule()
-                    .fill(palette.primary)
-                    .frame(width: 3, height: CGFloat(4 + m.bass * 11))
+                    .fill(palette.deep.opacity(0.9))
+                    .frame(width: 2.6, height: CGFloat(4 + m.subKick * 12))
                 Capsule()
                     .fill(palette.secondary)
-                    .frame(width: 3, height: CGFloat(4 + m.mid * 11))
+                    .frame(width: 2.6, height: CGFloat(4 + m.instrumentLeft * 12))
+                Capsule()
+                    .fill(palette.primary)
+                    .frame(width: 2.6, height: CGFloat(4 + m.vocalCenter * 12))
+                Capsule()
+                    .fill(palette.secondary)
+                    .frame(width: 2.6, height: CGFloat(4 + m.instrumentRight * 12))
                 Capsule()
                     .fill(palette.highlight)
-                    .frame(width: 3, height: CGFloat(4 + m.treble * 11))
+                    .frame(width: 2.6, height: CGFloat(4 + m.airShimmer * 12))
             }
-            .frame(height: 15, alignment: .center)
-            .animation(.easeOut(duration: 0.12), value: m.energy)
+            .frame(height: 16, alignment: .center)
         }
     }
 }

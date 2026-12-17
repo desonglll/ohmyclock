@@ -884,17 +884,22 @@ struct ClockTests {
         let sampleRate = 48_000.0
         let frameSize = 1024
 
-        // 1. Pure 90 Hz bass tone -> bass dominates treble
+        // 1. Pure 90 Hz bass tone -> locks on immediately within 2 frames (~33ms) and bass dominates treble
         let bassAnalyzer = AudioSpectrumAnalyzer()
         let bassSamples: [Float] = (0..<frameSize).map { i in
             Float(0.45 * sin(2.0 * .pi * 90.0 * Double(i) / sampleRate))
         }
-        var bassMetrics = AudioFrameMetrics.silent
-        for _ in 0..<8 {
-            bassMetrics = bassAnalyzer.process(samples: bassSamples, sampleRate: sampleRate, dt: 1.0 / 30.0)
+        let onset1 = bassAnalyzer.process(samples: bassSamples, sampleRate: sampleRate, dt: 1.0 / 60.0)
+        let onset2 = bassAnalyzer.process(samples: bassSamples, sampleRate: sampleRate, dt: 1.0 / 60.0)
+        #expect(onset1.isAudible == true)
+        #expect(onset2.bass > 0.40)
+
+        var bassMetrics = onset2
+        for _ in 0..<6 {
+            bassMetrics = bassAnalyzer.process(samples: bassSamples, sampleRate: sampleRate, dt: 1.0 / 60.0)
         }
         #expect(bassMetrics.isAudible == true)
-        #expect(bassMetrics.bass > 0.35)
+        #expect(bassMetrics.bass > 0.45)
         #expect(bassMetrics.bass > bassMetrics.treble * 2.5)
 
         // 2. Pure 5200 Hz treble tone -> treble dominates bass
@@ -924,6 +929,48 @@ struct ClockTests {
         #expect(midPreview.isAudible == true)
         #expect(midPreview.energy > 0.15)
         #expect(endPreview.isAudible == false)
+    }
+
+    @Test("AudioSpectrumAnalyzer separates stereo left/right instruments, center vocals, sub-kick, and high-frequency stereo pan")
+    func audioStereoSpatialSeparation() {
+        let sampleRate = 48_000.0
+        let frameSize = 1024
+        let zeros = [Float](repeating: 0, count: frameSize)
+
+        // 1. Left-panned 1500 Hz instrument -> instrumentLeft dominates instrumentRight
+        let leftAnalyzer = AudioSpectrumAnalyzer()
+        let tone1500: [Float] = (0..<frameSize).map { i in
+            Float(0.45 * sin(2.0 * .pi * 1500.0 * Double(i) / sampleRate))
+        }
+        var leftOut = AudioFrameMetrics.silent
+        for _ in 0..<6 {
+            leftOut = leftAnalyzer.processStereo(left: tone1500, right: zeros, sampleRate: sampleRate, dt: 1.0 / 60.0)
+        }
+        #expect(leftOut.instrumentLeft > 0.40)
+        #expect(leftOut.instrumentLeft > leftOut.instrumentRight * 3.0)
+
+        // 2. Right-panned 7200 Hz hi-hat -> airShimmer active and airPan leans strongly right (> +0.5)
+        let rightAirAnalyzer = AudioSpectrumAnalyzer()
+        let tone7200: [Float] = (0..<frameSize).map { i in
+            Float(0.45 * sin(2.0 * .pi * 7200.0 * Double(i) / sampleRate))
+        }
+        var rightAirOut = AudioFrameMetrics.silent
+        for _ in 0..<10 {
+            rightAirOut = rightAirAnalyzer.processStereo(left: zeros, right: tone7200, sampleRate: sampleRate, dt: 1.0 / 60.0)
+        }
+        #expect(rightAirOut.airShimmer > 0.35)
+        #expect(rightAirOut.airPan > 0.5)
+
+        // 3. Center-panned (L == R) 600 Hz vocal -> vocalCenter strongly elevated
+        let vocalAnalyzer = AudioSpectrumAnalyzer()
+        let tone600: [Float] = (0..<frameSize).map { i in
+            Float(0.45 * sin(2.0 * .pi * 600.0 * Double(i) / sampleRate))
+        }
+        var vocalOut = AudioFrameMetrics.silent
+        for _ in 0..<6 {
+            vocalOut = vocalAnalyzer.processStereo(left: tone600, right: tone600, sampleRate: sampleRate, dt: 1.0 / 60.0)
+        }
+        #expect(vocalOut.vocalCenter > 0.40)
     }
 
     @Test("Audio glow palettes, settings persistence, and ohmyclock://audioglow URL route work end-to-end")
